@@ -573,7 +573,7 @@
         <h1>Твой выбор среди мессенджеров.</h1>
         <p class="hero-sub">Общение без лишнего шума и номеров. Моментальная синхронизация, вход по логину и веб-версия.</p>
         <div class="hero-cta">
-          <a class="btn btn-primary" href="https://github.com/sphera-messenger/sphera-messenger.github.io/releases/latest/download/SPHERA-release.apk" download>Скачать APK (14 МБ)</a>
+          <a class="btn btn-primary" href="https://github.com/sphera-messenger/sphera-messenger.github.io/releases/latest/download/SPHERA-release.apk" download><span class="apk-size">Скачать APK</span></a>
           <a class="btn btn-secondary" href="app.html" target="_blank" rel="noopener">Открыть в браузере</a>
         </div>
         <div class="security-banner">
@@ -597,7 +597,7 @@
               <h3>SPHERA для Android</h3>
               <p>Нативный клиент с пуш-уведомлениями, историями и встроенным финансовым учетом.</p>
               <div class="meta">
-                v0.64 · 14 МБ · Android 8.0+<br>
+                <span id="apk-info"></span>Android 8.0+<br>
               </div>
             </div>
             <a class="btn btn-primary" href="https://github.com/sphera-messenger/sphera-messenger.github.io/releases/latest/download/SPHERA-release.apk" download>Скачать APK</a>
@@ -731,6 +731,19 @@
     document.getElementById("open-contacts").onclick = () => {
       showModal("Контакты и поддержка", "Telegram-канал: t.me/kotak_app. Разработчик: t.me/parabellumkz. Или в приложении: Настройки → О приложении → Поддержка.");
     };
+
+    // версия и вес берутся из последнего релиза на GitHub
+    fetch('https://api.github.com/repos/sphera-messenger/sphera-messenger.github.io/releases/latest')
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(rel => {
+        const apk = (rel.assets || []).find(a => a.name === 'SPHERA-release.apk');
+        if (!apk) return;
+        const mb = (apk.size / 1048576).toFixed(1).replace('.', ',') + ' МБ';
+        const ver = (String(rel.name).match(/\d+\.\d+\.\d+/) || [])[0];
+        document.querySelectorAll('.apk-size').forEach(e => e.textContent = "Скачать APK (" + mb + ")");
+        document.getElementById('apk-info').textContent = (ver ? 'v' + ver + ' · ' : '') + mb + ' · ';
+      })
+      .catch(() => {});
 
     // Falling snow & Winter mode
     let winterActive = localStorage.getItem('sphera_winter') !== 'off';
