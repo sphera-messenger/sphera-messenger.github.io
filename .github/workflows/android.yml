@@ -38,19 +38,19 @@ jobs:
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           U=android/app/build/outputs/apk/release/app-release-unsigned.apk
           $BT/zipalign -p -f 4 $U aligned.apk
-          $BT/apksigner sign --ks release.jks --ks-pass pass:$KS_PASS --ks-key-alias $KEY_ALIAS --key-pass pass:$KEY_PASS --out KotakApp-release.apk aligned.apk
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk KotakApp-debug.apk
+          $BT/apksigner sign --ks release.jks --ks-pass pass:$KS_PASS --ks-key-alias $KEY_ALIAS --key-pass pass:$KEY_PASS --out SPHERA-release.apk aligned.apk
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk SPHERA-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: KotakApp-apk
+          name: SPHERA-apk
           path: |
-            KotakApp-debug.apk
-            KotakApp-release.apk
+            SPHERA-debug.apk
+            SPHERA-release.apk
           if-no-files-found: ignore
       - name: APK в Releases (скачивается без архива)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -f KotakApp-release.apk ]; then
-            gh release create "apk-${{ github.run_number }}" KotakApp-release.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "SPHERA APK ${{ github.run_number }}" --notes "Приложение для Android"
+          if [ -f SPHERA-release.apk ]; then
+            gh release create "apk-${{ github.run_number }}" SPHERA-release.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "SPHERA APK ${{ github.run_number }}" --notes "Приложение для Android"
           fi
