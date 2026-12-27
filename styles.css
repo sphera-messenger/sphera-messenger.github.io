@@ -141,7 +141,7 @@ background:var(--bg)}
 .primary{background:var(--pr);color:#fff;box-shadow:none}.primary:active{transform:scale(.98)}.primary:disabled{opacity:.55}
 .secondary{background:#10182acc;color:var(--tx);box-shadow:inset 0 0 0 1px var(--line2)}.secondary:hover{box-shadow:inset 0 0 0 1px var(--pr)}
 .settings .secondary{text-align:left}
-.toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-b));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#0e1730f2;color:#fff;padding:12px 16px;box-shadow:inset 0 0 0 1px var(--line2),0 10px 30px #000a;border-radius:16px;z-index:20;max-width:calc(100% - 32px);font-size:14px;transition:background-color .2s,color .2s,box-shadow .2s,transform .2s,opacity .2s}
+.toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-b));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#0e1730f2;color:#fff;padding:12px 16px;box-shadow:inset 0 0 0 1px var(--line2),0 10px 30px #000a;border-radius:16px;z-index:10000;max-width:calc(100% - 32px);font-size:14px;transition:background-color .2s,color .2s,box-shadow .2s,transform .2s,opacity .2s}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .boot{position:fixed;inset:0;z-index:15;display:grid;place-items:center;background:var(--bg)}
 .boot-logo{border-radius:26px;box-shadow:none;animation:pulse2 1.8s ease-in-out infinite}@keyframes pulse2{50%{transform:scale(.95);box-shadow:none}}
@@ -1563,3 +1563,7 @@ html.edge #app[data-view="room"] .card-top{padding-top:calc(16px + var(--sat))}
 .upd:not(.force) .upd-brand{display:none}
 
 .call{z-index:43}
+
+/* 0.64.21: песня в чате */
+.fcard.song button{color:inherit;flex:none}.fcard.song button.fi{color:#fff}.m.me .fcard.song button.fi{color:#1573e8}.fcard.song button.fi svg{width:22px;height:22px;fill:currentColor}
+.fcard.song .fd{padding:8px}.fcard .sbar{display:block;height:4px;margin-top:6px;border-radius:2px;background:#8886;overflow:hidden}.fcard .sbar i{display:block;width:0;height:100%;background:currentColor}

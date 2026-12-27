@@ -804,6 +804,7 @@ let voiceAudio=null, voiceBtn=null, voiceTok=null, voiceWant=null;
 const vIcon=(btn,st)=>{ if(btn.classList.contains('tg')) btn.innerHTML=st==='play'?PLAY_SVG:st==='pause'?PAUSE_SVG:LOAD_SVG; else btn.innerHTML=st==='play'?PLAY_SVG:st==='pause'?PAUSE_SVG:LOAD_SVG; btn.classList.toggle('on',st==='pause'); };
 function vProg(btn,p){ const vm=btn.parentElement, w=vm.querySelector('.wave'); if(w){ const bars=w.children, n=Math.round(bars.length*p); for(let k=0;k<bars.length;k++) bars[k].classList.toggle('on',k<n); } else { const i=vm.querySelector('.vbar i'); if(i) i.style.width=(p*100)+'%'; } }
 function stopVoice(){
+  if(typeof stopSong==='function') stopSong();
   if(voiceAudio){ if(voiceBtn&&!voiceAudio.ended) vposSet(voiceBtn.dataset.mid,voiceAudio.currentTime); const a0=voiceAudio; voiceAudio=null; a0.pause(); a0.removeAttribute('src'); try{ a0.load(); }catch(_){} }
   mpHide('voice'); if(voiceBtn){ vIcon(voiceBtn,'play'); vProg(voiceBtn,0); const d=voiceBtn.parentElement.querySelector('.vdur'); if(d&&voiceBtn.classList.contains('tg')) d.textContent=fmtDur(voiceBtn.dataset.ms); voiceBtn=null; }
 }
@@ -1980,7 +1981,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.64.19';
+const APP_VERSION='0.64.21';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -2635,11 +2636,30 @@ const P={gal:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy
 const fmtSize=b=>b<1024?b+' Б':b<1048576?Math.round(b/1024)+' КБ':(b/1048576).toFixed(1)+' МБ';
 function fileHtml(m){ if(m.media_deleted_at) return `<div class="del">${icn('clock')}Файл удалён (срок хранения истёк)</div>`;
   const ext=((m.content||'').split('.').pop()||'').slice(0,4).toUpperCase();
+  if(isSong(m.content)) return songHtml(m);
   return `<button type="button" class="fcard" data-file="${esc(m.id)}"><span class="fi">${SVGI(P.file)}<b>${esc(ext)}</b></span><span class="fm"><b>${esc(m.content||'Файл')}</b><small>${fmtSize(Number(m.media_duration_ms)||0)}</small></span><span class="fd">${SVGI(P.dl)}</span></button>`; }
 $('msgs').addEventListener('click',async e=>{ const b=e.target.closest('[data-file]'); if(!b) return; e.stopPropagation(); e.preventDefault();
   const m=msgMap.get(b.dataset.file); if(!m) return; if(currentChat()?.secure) return toast('Скачивание отключено в защищённом чате');
   const {data,error}=await client.storage.from('media').createSignedUrl(m.media_path,300,{download:m.content||true}); if(error) return toast(error.message);
   const a=document.createElement('a'); a.href=data.signedUrl; a.download=m.content||''; document.body.appendChild(a); a.click(); a.remove(); },true);
+
+/* --- 0.64.21: песни в чате --- */
+const isSong=n=>/\.(mp3|m4a|aac|ogg|oga|opus|wav|flac)$/i.test(n||'');
+var song=null; /* {id, conv, audio} */
+function songHtml(m){ const on=song&&song.id===String(m.id), playing=on&&!song.audio.paused;
+  return `<div class="fcard song"><button type="button" class="fi" data-song="${esc(m.id)}" aria-label="${playing?'Пауза':'Слушать'}">${playing?PAUSE_SVG:PLAY_SVG}</button><span class="fm"><b>${esc(m.content)}</b><small>${fmtSize(Number(m.media_duration_ms)||0)}</small><span class="sbar"><i></i></span></span><button type="button" class="fd" data-file="${esc(m.id)}" aria-label="Скачать">${SVGI(P.dl||'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>')}</button></div>`; }
+function songPaint(){ if(!song) return; const b=document.querySelector(`#msgs [data-song="${CSS.escape(song.id)}"]`); if(!b) return;
+  const playing=!song.audio.paused; b.innerHTML=playing?PAUSE_SVG:PLAY_SVG; b.setAttribute('aria-label',playing?'Пауза':'Слушать');
+  const d=song.audio.duration, i=b.parentElement.querySelector('.sbar i'); if(i&&d>0&&Number.isFinite(d)) i.style.width=(song.audio.currentTime/d*100)+'%'; }
+function stopSong(){ if(!song) return; const s=song; s.audio.pause(); s.audio.currentTime=0; songPaint(); song=null; s.audio.removeAttribute('src'); }
+$('msgs').addEventListener('click',async e=>{ const b=e.target.closest('[data-song]'); if(!b) return; e.stopPropagation(); e.preventDefault();
+  const id=b.dataset.song; if(song&&song.id===id){ song.audio.paused?song.audio.play().catch(()=>{}):song.audio.pause(); return; }
+  const m=msgMap.get(id); if(!m) return; stopSong(); stopVoice();
+  const a=new Audio(), s={id,conv:current?.id,audio:a}; song=s;
+  a.onplay=a.onpause=a.onended=()=>{ if(song===s) songPaint(); };
+  a.ontimeupdate=()=>{ if(song!==s) return; if(current?.id!==s.conv) return stopSong(); songPaint(); };
+  try{ const {data,error}=await client.storage.from('media').createSignedUrl(m.media_path,3600); if(error) throw error; if(song!==s) return; a.src=data.signedUrl; await a.play(); }
+  catch(err){ if(song!==s) return; stopSong(); toast('Не удалось воспроизвести: '+(err.message||err)); } },true);
 
 /* --- отправка подготовленного файла --- */
 async function sendPrepared({blob,type,ext,kind,caption,tm,size}){
@@ -2671,14 +2691,14 @@ function closeAtt(){ const d=document.getElementById('att'); if(!d) return; d.cl
 function attPaint(){ const d=document.getElementById('att'); if(!d) return;
   d.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===attTab));
   const T={gal:`<button type="button" class="att-tile big" data-a="photo">${SVGI(P.gal)}<b>Фото и видео</b><small>Из галереи, можно несколько</small></button><button type="button" class="att-tile big" data-a="cam">${SVGI(P.cam)}<b>Камера</b><small>Снять фото или видео</small></button>`,
-    file:`<button type="button" class="att-tile big" data-a="doc">${SVGI(P.file)}<b>Выбрать файл</b><small>Любой документ до 50 МБ</small></button>`};
+    file:`<button type="button" class="att-tile big" data-a="mus">${SVGI('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>')}<b>Музыка</b><small>Песни с телефона, до 50 МБ</small></button><button type="button" class="att-tile big" data-a="doc">${SVGI(P.file)}<b>Выбрать файл</b><small>Любой документ до 50 МБ</small></button>`};
   const S={geo:['Геопозиция','Отправка места на карте'],art:['Статья','Красивое оформление длинного текста'],con:['Контакт','Отправка контакта из телефонной книги']};
   $('att-panel').innerHTML=T[attTab]||`<div class="att-stub">${SVGI(P[attTab],'big')}<b>${S[attTab][0]}</b><small>${S[attTab][1]}</small><span>Скоро</span></div>`; }
 function openAttach(){ if(!current) return; document.getElementById('att')?.remove();
   const d=document.createElement('div'); d.id='att'; d.className='att-ov';
   d.innerHTML=`<div class="att-body"><i class="att-h"></i><div class="att-panel" id="att-panel"></div><nav class="att-tabs">${[['gal','Галерея'],['file','Файл'],['geo','Геопозиция'],['art','Статья'],['con','Контакт']].map(t=>`<button type="button" data-t="${t[0]}">${SVGI(P[t[0]])}<span>${t[1]}</span></button>`).join('')}</nav></div>`;
   d.onclick=e=>{ if(e.target===d) return closeAtt(); const t=e.target.closest('[data-t]'); if(t){ attTab=t.dataset.t; return attPaint(); }
-    const a=e.target.closest('[data-a]'); if(!a) return; if(a.dataset.a==='photo'){ closeAtt(); $('media-file').click(); } else if(a.dataset.a==='cam'){ closeAtt(); camIn.click(); } else if(a.dataset.a==='doc'){ closeAtt(); docIn.click(); } };
+    const a=e.target.closest('[data-a]'); if(!a) return; if(a.dataset.a==='photo'){ closeAtt(); $('media-file').click(); } else if(a.dataset.a==='cam'){ closeAtt(); camIn.click(); } else if(a.dataset.a==='doc'){ closeAtt(); docIn.click(); } else if(a.dataset.a==='mus'){ closeAtt(); mkIn('aud-file','audio/*','multi').onchange=async ev=>{ const fs=[...ev.target.files]; ev.target.value=''; for(const f of fs) await sendDoc(f); }; $('aud-file').click(); } };
   document.body.appendChild(d); attPaint(); }
 $('attach').onclick=openAttach;
 
@@ -3213,7 +3233,10 @@ function openStoryNew(){
     if(k==='x') closeStn(); else if(k==='file') $('stn-in').click(); else if(k==='text'){ stDraft.text=true; stDraft.file=null; stRenderStage(); $('stn-text')?.focus(); }
     else if(k==='bg'){ stDraft.bg=+a.dataset.i; stRenderStage(); } else if(k==='go') publishStory(a);
     else if(k==='priv'){ const ord=['all','chats','nobody'], nv=ord[(ord.indexOf(me.story_privacy||'all')+1)%3]; const {error}=await client.from('profiles').update({story_privacy:nv}).eq('id',me.id); if(error) return toast('Не сохранено: '+error.message+' (выполни SQL v34)'); me.story_privacy=nv; pv(); } };
-  $('stn-in').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; if(!f.type.startsWith('image/')&&!f.type.startsWith('video/')) return toast('Только фото или видео'); if(f.type.startsWith('video/')&&f.size>25*1024*1024) return toast('Видео больше 25 МБ. Выберите покороче.');
+  $('stn-in').onchange=e=>{ let f=e.target.files[0]; e.target.value=''; if(!f) return;
+    /* 0.64.21: некоторые телефоны отдают видео без типа — определяем по расширению */
+    if(!f.type){ const t={mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm','3gp':'video/3gpp',mkv:'video/x-matroska',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'}[(f.name||'').split('.').pop().toLowerCase()]; if(t) f=new File([f],f.name,{type:t}); }
+    if(!f.type.startsWith('image/')&&!f.type.startsWith('video/')) return toast('Только фото или видео'); if(f.type.startsWith('video/')&&f.size>50*1024*1024) return toast('Видео больше 50 МБ. Выберите покороче.');
     if(stDraft.url) URL.revokeObjectURL(stDraft.url); stDraft.file=f; stDraft.url=URL.createObjectURL(f); stDraft.video=f.type.startsWith('video/'); stDraft.text=false; stFile=f; stRenderStage(); };
   $('stn-in').click();
 }
