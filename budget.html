@@ -934,7 +934,7 @@ html[data-theme=light] .sal-hero{background:var(--surf);color:var(--txt)}
   <div id="shCustom" style="display:none"><div class="two"><input class="f" id="shA" type="date"><input class="f" id="shB" type="date"></div></div>
   <textarea class="f shprev" id="shTxt"></textarea>
   <div class="g2"><button class="btn gold sm" id="shTg">Telegram</button><button class="btn gold sm" id="shWa">WhatsApp</button></div>
-  <div class="g2" id="shKt" style="display:none"><button class="btn gold sm" id="shKtW">Виджет в чат KotakApp</button><button class="btn ghost sm" id="shKtT">Текстом в чат</button></div>
+  <div class="g2" id="shKt" style="display:none"><button class="btn gold sm" id="shKtW">Виджет в чат SPHERA</button><button class="btn ghost sm" id="shKtT">Текстом в чат</button></div>
   <div class="g2"><button class="btn ghost sm" id="shNat">Другие приложения</button><button class="btn ghost sm" id="shCp">Копировать</button></div>
 </div></div>
 
@@ -1724,7 +1724,7 @@ $('shWa').onclick=function(){var t=$('shTxt').value;openExt('https://wa.me/?text
 $('shNat').onclick=function(){var t=$('shTxt').value;
   if(navigator.share){navigator.share({text:t}).catch(function(){})}else copyText(t,'Текст скопирован','Откройте любое приложение и вставьте текст в чат.')};
 $('shCp').onclick=function(){copyText($('shTxt').value,'Скопировано','Текст готов, вставьте его в чат.')};
-/* связь с KotakApp: работает, только если бюджет открыт внутри мессенджера */
+/* связь с SPHERA: работает, только если бюджет открыт внутри мессенджера */
 if(window.parent!==window){$('shKt').style.display='';
   $('shKtW').onclick=function(){window.parent.postMessage({kotak:'bud-share',kind:'widget',p:shP>3?1:shP},location.origin)};
   $('shKtT').onclick=function(){window.parent.postMessage({kotak:'bud-share',kind:'text',text:$('shTxt').value},location.origin)}}

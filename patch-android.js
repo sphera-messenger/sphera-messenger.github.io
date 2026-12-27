@@ -260,7 +260,7 @@ public class KotakMessagingService extends FirebaseMessagingService {
 
   private void showCall(Map<String, String> d) {
     int id = idOf(d.get("cid"));
-    String name = d.get("name") != null ? d.get("name") : "KotakApp";
+    String name = d.get("name") != null ? d.get("name") : "SPHERA";
     String text = d.get("body") != null ? d.get("body") : ("video".equals(d.get("kind")) ? "Входящий видеозвонок" : "Входящий звонок");
     Person caller = person(name, d.get("uid") != null ? d.get("uid") : (d.get("from") != null ? d.get("from") : name), avatar(d.get("avatar")));
     NotificationCompat.Builder b = new NotificationCompat.Builder(this, CH_CALLS)
@@ -282,7 +282,7 @@ public class KotakMessagingService extends FirebaseMessagingService {
 
   private void showMsg(Map<String, String> d) {
     String conv = d.get("conv"); int id = idOf(conv);
-    String sender = d.get("sender") != null ? d.get("sender") : (d.get("title") != null ? d.get("title") : "KotakApp");
+    String sender = d.get("sender") != null ? d.get("sender") : (d.get("title") != null ? d.get("title") : "SPHERA");
     String chat = d.get("chat"); String body = d.get("body") != null ? d.get("body") : "";
     Bitmap av = avatar(d.get("avatar"));
     Person p = person(sender, d.get("uid") != null ? d.get("uid") : (d.get("from") != null ? d.get("from") : sender), av);
@@ -311,7 +311,7 @@ public class KotakMessagingService extends FirebaseMessagingService {
           .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ).setShowsUserInterface(false).build());
     }
     NotificationCompat.Builder sum = new NotificationCompat.Builder(this, CH_MSG)
-        .setSmallIcon(R.drawable.ic_stat_kotak).setColor(COLOR).setContentTitle("KotakApp")
+        .setSmallIcon(R.drawable.ic_stat_kotak).setColor(COLOR).setContentTitle("SPHERA")
         .setGroup(GROUP).setGroupSummary(true).setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN).setAutoCancel(true);
     NotificationManagerCompat nm = NotificationManagerCompat.from(this);
     if (nm.areNotificationsEnabled()) { nm.notify(id, b.build()); nm.notify(SUMMARY_ID, sum.build()); }
@@ -374,7 +374,7 @@ public class KotakActionReceiver extends BroadcastReceiver {
     KotakMessagingService.clear(ctx, conv);
     if ("kotak.REPLY".equals(act) && !ok && text != null && text.length() > 0) {
       Notification n = new NotificationCompat.Builder(ctx, KotakMessagingService.CH_MSG).setSmallIcon(R.drawable.ic_stat_kotak).setColor(KotakMessagingService.COLOR)
-          .setContentTitle("KotakApp").setContentText("Ответ отправится, когда откроете приложение").setAutoCancel(true).setTimeoutAfter(8000).build();
+          .setContentTitle("SPHERA").setContentText("Ответ отправится, когда откроете приложение").setAutoCancel(true).setTimeoutAfter(8000).build();
       if (NotificationManagerCompat.from(ctx).areNotificationsEnabled()) NotificationManagerCompat.from(ctx).notify(conv.hashCode() + 12, n);
     }
   }

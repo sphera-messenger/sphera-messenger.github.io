@@ -54,12 +54,12 @@ const HEART_SVG='<svg class="hrt" viewBox="0 0 24 24" aria-hidden="true"><path d
 const vipOf = u => { u=String(u||'').toLowerCase(); return u==='owner'?'owner':u==='anpyy'?'pink':''; };
 const pinkCls = v => v==='pink'?' pink':'';
 const VB_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path class="vb-bg" d="M12 1.500l2.600 1.900 3.200-.1 1 3.100 2.600 1.900-1 3.100 1 3.100-2.600 1.900-1 3.100-3.200-.1L12 22.500l-2.600-1.900-3.200.1-1-3.100-2.600-1.900 1-3.100-1-3.100 2.600-1.900 1-3.100 3.200.1z"/><path class="vb-ck" d="M7.800 12.200l3 3 5.500-6"/></svg>';
-const vbadge = (u,cls='') => { const v=vipOf(u); return v?`<span class="vbadge ${cls}${pinkCls(v)}" data-v="${v}" role="button" tabindex="0" aria-label="${v==='pink'?'Особый аккаунт':'Создатель KotakApp'}">${VB_SVG}</span>`:''; };
+const vbadge = (u,cls='') => { const v=vipOf(u); return v?`<span class="vbadge ${cls}${pinkCls(v)}" data-v="${v}" role="button" tabindex="0" aria-label="${v==='pink'?'Особый аккаунт':'Создатель SPHERA'}">${VB_SVG}</span>`:''; };
 const nameHtml = (name,u,cls='') => esc(name)+vbadge(u,cls);
 function showPinkInfo(){
   document.getElementById('own-sheet')?.remove();
   const d=document.createElement('div'); d.id='own-sheet'; d.className='own-ov';
-  d.innerHTML=`<div class="own-card pink" role="dialog" aria-modal="true"><div class="own-ic pink">${VB_SVG}</div><h3>Настенька ${HEART_SVG}</h3><p>Особый аккаунт KotakApp. Здесь она просто отдыхает — не обижать!</p><button class="own-x" data-o="x">Закрыть</button></div>`;
+  d.innerHTML=`<div class="own-card pink" role="dialog" aria-modal="true"><div class="own-ic pink">${VB_SVG}</div><h3>Настенька ${HEART_SVG}</h3><p>Особый аккаунт SPHERA. Здесь она просто отдыхает — не обижать!</p><button class="own-x" data-o="x">Закрыть</button></div>`;
   d.onclick=e=>{ if(e.target===d||e.target.closest('[data-o]')) d.remove(); };
   document.body.appendChild(d);
 }
@@ -68,7 +68,7 @@ function showOwnerInfo(v){
   document.getElementById('own-sheet')?.remove();
   const mine=me&&isOwner(me.username);
   const d=document.createElement('div'); d.id='own-sheet'; d.className='own-ov';
-  d.innerHTML=`<div class="own-card" role="dialog" aria-modal="true"><div class="own-ic">${VB_SVG}</div><h3>Создатель KotakApp</h3><p>Это официальный аккаунт автора и владельца приложения. Галочка подтверждает, что вы общаетесь с настоящим создателем KotakApp.</p><p class="muted small">Идеи, ошибки и вопросы можно писать прямо сюда.</p>${mine?'':'<button type="button" class="own-btn pri" data-o="chat">Написать создателю</button>'}<button type="button" class="own-btn" data-o="close">Закрыть</button></div>`;
+  d.innerHTML=`<div class="own-card" role="dialog" aria-modal="true"><div class="own-ic">${VB_SVG}</div><h3>Создатель SPHERA</h3><p>Это официальный аккаунт автора и владельца приложения. Галочка подтверждает, что вы общаетесь с настоящим создателем SPHERA.</p><p class="muted small">Идеи, ошибки и вопросы можно писать прямо сюда.</p>${mine?'':'<button type="button" class="own-btn pri" data-o="chat">Написать создателю</button>'}<button type="button" class="own-btn" data-o="close">Закрыть</button></div>`;
   d.onclick=e=>{ const a=e.target.closest('[data-o]'); if(a?.dataset.o==='chat'){ d.remove(); chatWithOwner(); } else if(a||e.target===d) d.remove(); };
   document.body.appendChild(d);
 }
@@ -177,7 +177,7 @@ async function loadSession() {
 
 /* 0.64.11: баннер обновления — только в APK, версии лежат в таблице app_release */
 let updateCh=null, updateLater='';
-const APK_PAGE='https://kotakapp.github.io/#android';
+const APK_PAGE='https://sphera-messenger.github.io/#android';
 function startUpdateListener(){
   if(updateCh) return;
   updateCh=client.channel('sphera-updates')
@@ -384,7 +384,7 @@ const openArchPull=on=>$('arch-pull')?.classList.toggle('open',!!on);
 let rcRaf=0;
 function renderChats(){ try{ updateBadge(); }catch(_){} if(rcRaf) return; rcRaf=requestAnimationFrame(()=>{ rcRaf=0; renderChatsNow(); }); }
 function renderChatsNow() {
-  const total=chats.reduce((s,c)=>s+unreadOf(c),0); document.title=total?`(${total}) KotakApp`:'KotakApp';
+  const total=chats.reduce((s,c)=>s+unreadOf(c),0); document.title=total?`(${total}) SPHERA`:'SPHERA';
   const q=$('q').value.trim().toLowerCase();
   const vis=chats.filter(c=>!c.gone||current?.id===c.id), act=vis.filter(c=>!c.archived), arc=vis.filter(c=>c.archived); const base=chatFilter==='archive'?arc:act;
   const _clh=base.filter(c=>c.title.toLowerCase().includes(q)&&chatMatch(c)).map(c=>{
@@ -433,7 +433,7 @@ async function openChat(chat) {
   cancelEdit(); rsClose(); current=chat; replyTo=null; $('reply-bar').hidden=true;
   { const tx=$('text'); tx.value=getDraft(chat.id); tx.style.height=''; syncBtns(); requestAnimationFrame(()=>{ if(tx.value){ tx.style.height='auto'; tx.style.height=Math.min(tx.scrollHeight,140)+'px'; } }); } $('room').hidden=false; $('empty').hidden=true;
   const ow=chat.type!=='group'?vipOf(chat.otherUsername):''; setAv('room-av',chat.title,'',chat.otherAvatar,ow); $('card').hidden=true; $('room-title').innerHTML=nameHtml(chat.title,ow);
-  $('room-sub').textContent=chat.type==='group'?'Группа':'KotakApp'; $('app').dataset.view='room';
+  $('room-sub').textContent=chat.type==='group'?'Группа':'SPHERA'; $('app').dataset.view='room';
   updateRoomStatus(); secRoom=!!currentChat()?.secure; applySecure(); updateFlagChip();
   if(!roomPushed){ history.pushState({room:1},''); roomPushed=true; }
   pinnedId=chat.pinnedMsgId||null; renderPinBar();
@@ -1153,7 +1153,7 @@ function renderCard(){
   const people=(c.participants||[]).filter(x=>x.user_id!==me.id);
   $('card-info').innerHTML=g
     ? `<div class="irow"><small>Участники · ${(c.participants||[]).length}</small></div>`+(c.participants||[]).map(x=>{ const p=x.profiles||{}; const n=x.user_id===me.id?'Вы':(p.display_name||p.username||'Участник'); return `<div class="mrow">${avatar(n,false,p.avatar_url,vipOf(p.username))}<div><div>${nameHtml(n,p.username)}</div><small>@${esc(p.username||'')}</small></div></div>`; }).join('')
-    : (ow==='pink'?`<div class="irow own-row pink"><div>${VB_SVG.replace('<svg','<svg class="vbi"')} Настенька ${HEART_SVG}</div><small>Особый аккаунт · не обижать</small></div>`:ow?`<div class="irow own-row"><div>${VB_SVG.replace('<svg','<svg class="vbi"')} Создатель KotakApp</div><small>Официальный аккаунт владельца</small></div>`:'')+(people[0]?.profiles?.bio?`<div class="irow"><div class="bio">${esc(people[0].profiles.bio)}</div><small>О себе</small></div>`:'')+`<div class="irow"><div>@${esc(c.otherUsername||people[0]?.profiles?.username||'')}</div><small>Имя пользователя</small></div>`+`<button type="button" class="irow nick-btn" data-nick="1"><div>Переименовать</div><small>Имя увидишь только ты</small></button>`;
+    : (ow==='pink'?`<div class="irow own-row pink"><div>${VB_SVG.replace('<svg','<svg class="vbi"')} Настенька ${HEART_SVG}</div><small>Особый аккаунт · не обижать</small></div>`:ow?`<div class="irow own-row"><div>${VB_SVG.replace('<svg','<svg class="vbi"')} Создатель SPHERA</div><small>Официальный аккаунт владельца</small></div>`:'')+(people[0]?.profiles?.bio?`<div class="irow"><div class="bio">${esc(people[0].profiles.bio)}</div><small>О себе</small></div>`:'')+`<div class="irow"><div>@${esc(c.otherUsername||people[0]?.profiles?.username||'')}</div><small>Имя пользователя</small></div>`+`<button type="button" class="irow nick-btn" data-nick="1"><div>Переименовать</div><small>Имя увидишь только ты</small></button>`;
   cardFlags();
   document.querySelectorAll('#card-seg button').forEach(b=>b.classList.toggle('on',b.dataset.s===cardTab));
   renderCardBody();
@@ -1287,7 +1287,7 @@ async function lbAct(a){
     try{
       toast(a==='save'?'Сохраняю…':'Готовлю…');
       const r=await fetch(await mediaUrl(m.media_path)); if(!r.ok) throw new Error('HTTP '+r.status); const blob=await r.blob();
-      const ext=m.message_type==='video'?((blob.type.split('/')[1]||'mp4').replace('quicktime','mov')):'jpg', name=`KotakApp_${Date.now()}.${ext}`;
+      const ext=m.message_type==='video'?((blob.type.split('/')[1]||'mp4').replace('quicktime','mov')):'jpg', name=`SPHERA_${Date.now()}.${ext}`;
       if(a==='share'){ const f=new File([blob],name,{type:blob.type}); if(navigator.canShare&&navigator.canShare({files:[f]})) await navigator.share({files:[f]}); else toast('Поделиться файлом на этом устройстве нельзя'); }
       else { const u=URL.createObjectURL(blob), l=document.createElement('a'); l.href=u; l.download=name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),30000); toast('Сохранено в загрузки'); }
     }catch(e){ if(e&&e.name==='AbortError') return; toast('Не получилось: '+(e.message||e)); }
@@ -1699,9 +1699,9 @@ function appPromo(mode){
   const web=mode==='web';
   const h=document.createElement('div'); h.id='promo'; h.className='promo'; h.setAttribute('role','dialog'); h.setAttribute('aria-modal','true');
   const body=web
-    ?`<h2>Официальное приложение KotakApp</h2><p>Для получения уведомлений нужно скачать официальное приложение KotakApp.</p><p class="sub">Звонки и сообщения будут приходить, даже когда приложение закрыто.</p>`
+    ?`<h2>Официальное приложение SPHERA</h2><p>Для получения уведомлений нужно скачать официальное приложение SPHERA.</p><p class="sub">Звонки и сообщения будут приходить, даже когда приложение закрыто.</p>`
      +(isIOS?`<p class="sub">Приложение пока доступно только для Android.</p>`:'')
-    :`<h2>Добро пожаловать в KotakApp</h2><p>Чтобы не пропускать сообщения и звонки, включите уведомления:</p><ol class="steps"><li>Откройте «Настройки» → «Уведомления»</li><li>Нажмите «Получать уведомления» и разрешите доступ</li></ol>`;
+    :`<h2>Добро пожаловать в SPHERA</h2><p>Чтобы не пропускать сообщения и звонки, включите уведомления:</p><ol class="steps"><li>Откройте «Настройки» → «Уведомления»</li><li>Нажмите «Получать уведомления» и разрешите доступ</li></ol>`;
   const btns=web
     ?(isIOS?'':`<button type="button" class="pbtn main" data-p="apk">Скачать для Android</button>`)+`<button type="button" class="pbtn ghost" data-p="tg">Наш Telegram-канал</button><button type="button" class="pbtn link" data-p="close">Позже</button>`
     :`<button type="button" class="pbtn main" data-p="settings">Открыть настройки</button><button type="button" class="pbtn ghost" data-p="tg">Подписаться на канал новостей</button><button type="button" class="pbtn link" data-p="close">Позже</button>`;
@@ -1925,7 +1925,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.64.11';
+const APP_VERSION='0.64.12';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -2075,7 +2075,7 @@ const ico=n=>`<svg viewBox="0 0 24 24">${IC[n]||''}</svg>`;
 const CHEV='<svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>';
 const CHECK='<svg class="chev" style="color:var(--ac)" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>';
 const POLICY=[
-['Кто мы','KotakApp — небольшой мессенджер. Его делает и поддерживает один человек — владелец аккаунта @owner. Связаться можно в приложении: Настройки → О приложении → Поддержка.'],
+['Кто мы','SPHERA — небольшой мессенджер. Его делает и поддерживает один человек — владелец аккаунта @owner. Связаться можно в приложении: Настройки → О приложении → Поддержка.'],
 ['Какие данные мы храним','Имя пользователя (username), отображаемое имя, описание профиля и фото, если вы их добавили. Ваши сообщения, реакции, ответы, голосовые, фото и видео. Дату регистрации и последнего входа. Список заблокированных вами людей и ваши настройки приватности. Обращения, которые вы отправили через «Сообщить об ошибке» или «Предложить улучшение». Если включены push-уведомления, то технический адрес подписки вашего устройства.'],
 ['Чего мы не собираем','Мы не просим телефон и настоящий email: вход идёт по username. Мы не продаём данные и не показываем рекламу.'],
 ['Пароль','Пароль хранится в Supabase только в виде необратимого хеша. Владелец приложения не может его увидеть или восстановить.'],
@@ -2084,7 +2084,7 @@ const POLICY=[
 ['Кто что видит','Ваши сообщения видят участники чата. Ваш username и имя видны другим пользователям при поиске. Статус «в сети» можно скрыть: Настройки → Конфиденциальность. Там же можно ограничить, кто может вам писать, и заблокировать пользователя. Владелец приложения имеет доступ к списку аккаунтов (username, даты регистрации и входа) и к обращениям в поддержку. Читать вашу переписку он не собирается и не использует её.'],
 ['Данные на вашем устройстве','Часть настроек (тема, размер текста, обои, звук, мьют чатов) хранится только в вашем браузере и на сервер не отправляется.'],
 ['Ваши права','Вы можете изменить имя, username, описание и фото в профиле, удалить своё сообщение и заблокировать пользователя. Если хотите удалить аккаунт и данные полностью, напишите в поддержку. Автоматического удаления аккаунта в приложении пока нет.'],
-['Дети','KotakApp не предназначен для детей младше 13 лет.'],
+['Дети','SPHERA не предназначен для детей младше 13 лет.'],
 ['Изменения','Если правила изменятся, мы обновим этот текст и дату вверху страницы.'],
 ];
 const SETTINGS=[
@@ -2094,7 +2094,7 @@ const SETTINGS=[
   {id:'chats',t:'Настройки чатов',i:'chat',rows:[{t:'Новогоднее оформление',sw:1,act:'winter'},{t:'Классический дизайн',sw:1,act:'classic'},{t:'Размер текста',seg:'fs'},{t:'Быстрая реакция (двойной тап)',go:'qrx',vf:()=>qrxGet()},{t:'Обои',go:'wp'},{t:'Цвет сообщений',go:'bubbles'},{t:'Тема',seg:'theme'},{t:'Настроить свою тему',go:'ctheme'},{t:'Клавиатура после отправки',seg:'kb'},{t:'Автовоспроизведение видео',sw:1,act:'autoplay'},{t:'Автозагрузка медиа',sw:1,act:'autoload'},{t:'Отображение времени сообщений',sw:1,act:'time'}]},
   {id:'data',t:'Данные и память',i:'db',rows:[{t:'Мои файлы в чатах',go:'files'}]},
   {id:'lang',t:'Язык',i:'globe',rows:[{t:'Русский',lg:'ru'},{t:'Қазақша',lg:'kk'},{t:'English',lg:'en'}]},
-  {id:'about',t:'О приложении',i:'info',about:1,rows:[{t:'Telegram-канал KotakApp',i:'chat',url:'https://t.me/kotak_app'},{t:'Поддержка',go:'support'},{t:'Политика конфиденциальности',go:'policy'}]},
+  {id:'about',t:'О приложении',i:'info',about:1,rows:[{t:'Telegram-канал SPHERA',i:'chat',url:'https://t.me/kotak_app'},{t:'Поддержка',go:'support'},{t:'Политика конфиденциальности',go:'policy'}]},
   {id:'help',t:'Помощь',i:'help',rows:[{t:'Разработчик',go:'support'},{t:'FAQ',go:'faq'},{t:'Сообщить об ошибке',go:'fb-bug'},{t:'Предложить улучшение',go:'fb-idea'},{t:'Проверить базу данных',act:'diag',chev:1}]}
 ];
 const SWD={snd:'1',prev:'1',vib:'1',autoplay:'0',autoload:'1',time:'1',winter:'1'};
@@ -2150,7 +2150,7 @@ function batTip(){
 }
 function renderPage(){
   const s=SETTINGS.find(x=>x.id===curPage); if(!s) return; $('sp-title').textContent=s.t;
-  const head=s.about?`<div class="abt"><img decoding="async" src="logo-mark.png" alt="" width="90" height="87"><b>Kotak<span style="color:var(--pr)">App</span></b><span class="muted">Версия ${APP_VERSION}</span></div>`:'';
+  const head=s.about?`<div class="abt"><img decoding="async" src="logo-mark.png" alt="" width="90" height="87"><b>SPHERA</b><span class="muted">Версия ${APP_VERSION}</span></div>`:'';
   $('sp-body').innerHTML=s.custom?s.custom():head+'<div class="card2">'+s.rows.map(rowHtml).join('')+'</div>'+(s.extra?s.extra():'');
   if(s.after) s.after().catch(()=>{});
 }
@@ -2176,7 +2176,7 @@ $('sp-body').onclick=async e=>{
   const sp=e.target.closest('[data-sndp]'); if(sp){ const L=sp.dataset.sndp==='snd_ring'?SND_RING:SND_MSG; const x=L.find(z=>z.id===sp.dataset.v); if(x) playSeq(x.s); return; }
   const ss=e.target.closest('[data-snds]'); if(ss){ const L=ss.dataset.snds==='snd_ring'?SND_RING:SND_MSG; const x=L.find(z=>z.id===ss.dataset.v); setPref(ss.dataset.snds,ss.dataset.v); if(x) playSeq(x.s); return renderPage(); }
   const sg=e.target.closest('[data-seg]'); if(sg){ setPref(sg.dataset.seg,sg.dataset.v); applyPrefs(); return renderPage(); }
-  const bt=e.target.closest('[data-bat]'); if(bt){ if(bt.dataset.bat==='hide'){ setPref('bathint','1'); return renderPage(); } try{ window.KotakNative.openAppSettings(); }catch(_){ toast('Открой Настройки → Приложения → KotakApp'); } return; }
+  const bt=e.target.closest('[data-bat]'); if(bt){ if(bt.dataset.bat==='hide'){ setPref('bathint','1'); return renderPage(); } try{ window.KotakNative.openAppSettings(); }catch(_){ toast('Открой Настройки → Приложения → SPHERA'); } return; }
   const wu=e.target.closest('[data-wpup]'); if(wu) return pickWallpaper();
   const wd=e.target.closest('[data-wpdel]'); if(wd){ try{ rmWp(localStorage.getItem('kotak_wpimg')); localStorage.removeItem('kotak_wpimg'); }catch(_){} queueSync(); ['wp','wpl'].forEach(k=>{ if(pref(k,'')==='custom') setPref(k,'none'); }); applyPrefs(); return renderPage(); }
   const wp=e.target.closest('[data-wp]'); if(wp){ setPref(pref('theme','dark')==='light'?'wpl':'wp',wp.dataset.wp); applyPrefs(); return renderPage(); }
@@ -2247,7 +2247,7 @@ SETTINGS.push(
  }},
  {id:'blockuser',t:'Блокировка пользователей',parent:'privacy',hidden:1,custom:()=>'<p class="tiny muted" style="padding:0 6px">Заблокированный не сможет писать тебе в личку, а ты ему, пока не разблокируешь. В группах блок не действует.</p><label class="fld"><span>Username</span><input id="bl-q" placeholder="@username" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="card2" id="bl-res">'+msg0('Введи минимум 2 символа.')+'</div>'},
  {id:'policy',t:'Политика конфиденциальности',parent:'about',hidden:1,custom:()=>'<p class="tiny muted" style="padding:0 6px">Обновлено: 28 ноября 2026</p><div class="card2 pol">'+POLICY.map(([h,t])=>`<h4>${h}</h4><p>${t}</p>`).join('')+'</div>'},
- {id:'support',t:'Поддержка',parent:'about',hidden:1,rows:[{t:'Написать владельцу в KotakApp',i:'chat',act:'owner-chat'},{t:'Telegram-канал KotakApp',i:'help',url:'https://t.me/kotak_app'},{t:'Telegram @parabellumkz',i:'help',url:'https://t.me/parabellumkz'},{t:'Сообщить об ошибке',i:'info',go:'fb-bug'},{t:'Предложить улучшение',i:'info',go:'fb-idea'}]},
+ {id:'support',t:'Поддержка',parent:'about',hidden:1,rows:[{t:'Написать владельцу в SPHERA',i:'chat',act:'owner-chat'},{t:'Telegram-канал SPHERA',i:'help',url:'https://t.me/kotak_app'},{t:'Telegram @parabellumkz',i:'help',url:'https://t.me/parabellumkz'},{t:'Сообщить об ошибке',i:'info',go:'fb-bug'},{t:'Предложить улучшение',i:'info',go:'fb-idea'}]},
  {id:'admin',t:'Админ-панель',i:'shield',admin:1,rows:[{t:'Пользователи',i:'user',go:'adm-users'},{t:'Онлайн и лог',i:'info',go:'adm-live'},{t:'Жалобы',i:'shield',go:'adm-reports',vf:()=>{ const n=reportsList.filter(t=>t.status!=='done').length; return n?'Новых: '+n:''; }},{t:'Обращения в поддержку',i:'help',go:'adm-tickets',vf:()=>{ const n=tickets.filter(t=>t.status!=='done').length; return n?'Новых: '+n:''; }},{t:'Стикеры (модерация)',i:'shield',go:'adm-stk'},{t:'Объявить об обновлении (всем)',i:'shield',act:'adm-broadcast'},{t:'SQL Editor (Supabase)',i:'db',url:sbUrl('/sql/new')},{t:'Table Editor',i:'db',url:sbUrl('/editor')},{t:'Auth → Users',i:'db',url:sbUrl('/auth/users')},{t:'Проект Supabase',i:'db',url:sbUrl('')}]},
  {id:'adm-users',t:'Пользователи',parent:'admin',hidden:1,custom:()=>'<p class="tiny muted" style="padding:0 6px">Пароли в Supabase хранятся только в виде необратимого хеша: посмотреть их нельзя, приложение их не получает. Сбросить пароль можно в Supabase → Authentication → Users.</p><div class="card2" id="adm-box">'+msg0('Загружаю…')+'</div>',after:async()=>{
    let err=''; try{ await loadAdmUsers(); }catch(e){ err=e.message||String(e); } const b=$('adm-box'); if(!b||curPage!=='adm-users') return;
@@ -2954,7 +2954,7 @@ function vTake(path){ const a=vPre.get(path); if(a){ vPre.delete(path); return a
 async function vPrefetch(btn){ try{ if(!btn||vPre.has(btn.dataset.path)) return; const {data}=await vSigned(btn.dataset.path); if(!data) return; const a=new Audio(); a.preload='auto'; a.src=data.signedUrl; vPre.set(btn.dataset.path,a); if(vPre.size>3) vPre.delete(vPre.keys().next().value); }catch(e){} }
 /* --- Бейдж непрочитанных --- */
 function updateBadge(){ if(!me) return; let n=0; for(const c of chats){ if(isHid(c.id)) continue; n+=unreadOf(c)||0; } if(n===badgeN) return; badgeN=n;
-  try{ if(n>0) navigator.setAppBadge?.(n); else navigator.clearAppBadge?.(); }catch(_){} try{ window.Capacitor?.Plugins?.Badge?.set?.({count:n}); }catch(_){} document.title=(n>0?'('+n+') ':'')+'KotakApp'; }
+  try{ if(n>0) navigator.setAppBadge?.(n); else navigator.clearAppBadge?.(); }catch(_){} try{ window.Capacitor?.Plugins?.Badge?.set?.({count:n}); }catch(_){} document.title=(n>0?'('+n+') ':'')+'SPHERA'; }
 /* --- Мини-окно звонка --- */
 { const call=$('call'); if(call){ const mb=document.createElement('button'); mb.type='button'; mb.className='c-min'; mb.setAttribute('aria-label','Свернуть'); mb.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>'; call.appendChild(mb);
   mb.onclick=e=>{ e.stopPropagation(); call.classList.add('mini'); call.style.cssText=''; };
@@ -3403,7 +3403,7 @@ function bsSheet(){
 { const bp=$('budpage'); if(bp) new MutationObserver(()=>{ if(bp.hidden) bsSync(false).catch(()=>{}); }).observe(bp,{attributes:true,attributeFilter:['hidden']}); }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) bsSync(false).catch(()=>{}); });
 
-/* ======== 0.62.0: друзья «Мой бюджет» онлайн + уведомления бюджета через KotakApp ======== */
+/* ======== 0.62.0: друзья «Мой бюджет» онлайн + уведомления бюджета через SPHERA ======== */
 let bfTab='f', bfOut=new Set(), bfIn=[], bfInit=false, bfHash=0, bfT=0;
 const bfScope=()=>{ try{ return Object.assign({bal:1,flow:1,cats:1},JSON.parse(localStorage.getItem('kotak_bfs')||'{}')); }catch(e){ return {bal:1,flow:1,cats:1}; } };
 function bfPayload(){ const d=budCalc(1,5); if(!d) return null; const s=bfScope(), o={v:1,lb:d.lb,cur:d.cur}; if(s.bal) o.b=d.b; if(s.flow){ o.i=d.i; o.e=d.e; } if(s.cats) o.top=d.top; return o; }
