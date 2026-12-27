@@ -805,6 +805,7 @@ const vIcon=(btn,st)=>{ if(btn.classList.contains('tg')) btn.innerHTML=st==='pla
 function vProg(btn,p){ const vm=btn.parentElement, w=vm.querySelector('.wave'); if(w){ const bars=w.children, n=Math.round(bars.length*p); for(let k=0;k<bars.length;k++) bars[k].classList.toggle('on',k<n); } else { const i=vm.querySelector('.vbar i'); if(i) i.style.width=(p*100)+'%'; } }
 function stopVoice(){
   if(typeof stopSong==='function') stopSong();
+  window.sphMusicPause?.();
   if(voiceAudio){ if(voiceBtn&&!voiceAudio.ended) vposSet(voiceBtn.dataset.mid,voiceAudio.currentTime); const a0=voiceAudio; voiceAudio=null; a0.pause(); a0.removeAttribute('src'); try{ a0.load(); }catch(_){} }
   mpHide('voice'); if(voiceBtn){ vIcon(voiceBtn,'play'); vProg(voiceBtn,0); const d=voiceBtn.parentElement.querySelector('.vdur'); if(d&&voiceBtn.classList.contains('tg')) d.textContent=fmtDur(voiceBtn.dataset.ms); voiceBtn=null; }
 }
@@ -1899,6 +1900,7 @@ async function reportAct(a,id,name){
   }catch(e){ toast('Жалоба: '+(e.message||e)); }
 }
 function handleNativeIntent(){
+  handleShare();
   let s=''; try{ s=window.KotakNative?.takeIntent?.()||''; }catch(e){} if(!s||!me) return; let it; try{ it=JSON.parse(s); }catch(e){ return; }
   if(it.type==='call'){ nativeCall=it; setTimeout(()=>{ if(nativeCall===it) nativeCall=null; },30000); if(call&&call.id===it.cid&&call.state==='ringing'){ nativeCall=null; if(it.action==='accept') acceptCall(); else if(it.action==='decline') endCall('declined',true); } }
   else if(it.type==='msg'){ const c=chats.find(x=>x.id===it.conv); if(c) openChat(c); }
@@ -1981,7 +1983,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.64.22';
+const APP_VERSION='0.64.23';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -2644,7 +2646,7 @@ $('msgs').addEventListener('click',async e=>{ const b=e.target.closest('[data-fi
   const {data,error}=await client.storage.from('media').createSignedUrl(m.media_path,300,{download:m.content||true}); if(error) return toast(error.message);
   const a=document.createElement('a'); a.href=data.signedUrl; a.download=m.content||''; document.body.appendChild(a); a.click(); a.remove(); },true);
 
-/* --- 0.64.22: песни в чате --- */
+/* --- 0.64.23: песни в чате --- */
 function asAudio(f){ const t={mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/ogg',wav:'audio/wav',flac:'audio/flac'}[(f.name||'').split('.').pop().toLowerCase()];
   return t&&!(f.type||'').startsWith('audio/')?new File([f],f.name,{type:t}):f; }
 const isSong=n=>/\.(mp3|m4a|aac|ogg|oga|opus|wav|flac)$/i.test(n||'');
@@ -3154,7 +3156,7 @@ function svBind(ov){
   ov.onpointerup=e=>end(e,false); ov.onpointercancel=e=>end(e,true);
 }
 function stStopAud(s){ if(s&&s.aud){ s.aud.pause(); s.aud.removeAttribute('src'); s.aud=null; } }
-function stPlayAud(s){ const a=s.aud; if(!a||!a.src||!s.ready||s.paused) return; a.muted=stMuted; a.play().catch(e=>{ if(s.aud===a&&e.name==='NotAllowedError'){ stMuted=true; document.querySelector('#sv [data-sv=snd]')?.classList.add('off'); } }); }
+function stPlayAud(s){ const a=s.aud; if(!a||!a.src||!s.ready||s.paused) return; if(!stMuted) window.sphMusicPause?.(); a.muted=stMuted; a.play().catch(e=>{ if(s.aud===a&&e.name==='NotAllowedError'){ stMuted=true; document.querySelector('#sv [data-sv=snd]')?.classList.add('off'); } }); }
 function svPause(p){ const s=stView; if(!s) return; s.paused=p; if(s.aud){ if(p) s.aud.pause(); else stPlayAud(s); } if(s.vid){ if(p) s.vid.pause(); else s.vid.play().catch(()=>{}); } document.getElementById('sv')?.classList.toggle('hold',p); }
 document.addEventListener('visibilitychange',()=>{ if(stView&&!document.getElementById('svs')) svPause(document.hidden); });
 function svShow(){
@@ -3175,7 +3177,7 @@ function svShow(){
     if(pu){ const im=new Image(); im.className='svpo'; im.src=pu; m.appendChild(im); }
     (cached&&cached.exp>Date.now()?Promise.resolve(cached.url):storyUrl(x.media_path)).then(u=>{
       if(stView!==s||s.x!==x) return;
-      if(isV){ const v=document.createElement('video'); v.className='svv'; v.playsInline=true; v.setAttribute('playsinline',''); v.preload='auto'; v.muted=stMuted||!!x.music_path; v.src=u; s.vid=v; m.appendChild(v);
+      if(isV){ const v=document.createElement('video'); v.className='svv'; v.playsInline=true; v.setAttribute('playsinline',''); v.preload='auto'; v.muted=stMuted||!!x.music_path; if(!v.muted) window.sphMusicPause?.(); v.src=u; s.vid=v; m.appendChild(v);
         v.addEventListener('playing',()=>{ v.classList.add('on'); go(); }); v.addEventListener('waiting',()=>{ if(s.x===x) document.getElementById('sv-l')||m.insertAdjacentHTML('afterend','<div class="svl" id="sv-l"><i></i></div>'); });
         v.addEventListener('ended',()=>{ if(stView===s&&s.x===x) svNext(); }); v.addEventListener('error',()=>{ m.textContent='Файл недоступен'; go(); });
         v.play().catch(()=>{ v.muted=true; stMuted=true; document.querySelector('#sv [data-sv=snd]')?.classList.add('off'); v.play().catch(()=>{}); });
@@ -3245,7 +3247,7 @@ function openStoryNew(){
     else if(k==='bg'){ stDraft.bg=+a.dataset.i; stRenderStage(); } else if(k==='go') publishStory(a);
     else if(k==='priv'){ const ord=['all','chats','nobody'], nv=ord[(ord.indexOf(me.story_privacy||'all')+1)%3]; const {error}=await client.from('profiles').update({story_privacy:nv}).eq('id',me.id); if(error) return toast('Не сохранено: '+error.message+' (выполни SQL v34)'); me.story_privacy=nv; pv(); } };
   $('stn-in').onchange=e=>{ let f=e.target.files[0]; e.target.value=''; if(!f) return;
-    /* 0.64.22: некоторые телефоны отдают видео без типа — определяем по расширению */
+    /* 0.64.23: некоторые телефоны отдают видео без типа — определяем по расширению */
     if(!f.type){ const t={mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm','3gp':'video/3gpp',mkv:'video/x-matroska',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'}[(f.name||'').split('.').pop().toLowerCase()]; if(t) f=new File([f],f.name,{type:t}); }
     if(!f.type.startsWith('image/')&&!f.type.startsWith('video/')) return toast('Только фото или видео'); if(f.type.startsWith('video/')&&f.size>50*1024*1024) return toast('Видео больше 50 МБ. Выберите покороче.');
     if(stDraft.url) URL.revokeObjectURL(stDraft.url); stDraft.file=f; stDraft.url=URL.createObjectURL(f); stDraft.video=f.type.startsWith('video/'); stDraft.text=false; stFile=f; stRenderStage(); };
@@ -3640,3 +3642,108 @@ document.addEventListener('click',e=>{
 
 /* 0.64.9: APK на весь экран — высоту системных полос передаёт Android */
 function spheraInsets(t,b){ const d=document.documentElement; d.classList.add('edge'); d.style.setProperty('--sat',t+'px'); d.style.setProperty('--sab',b+'px'); }
+
+/* ======== 0.64.23: «Музыка» и «Поделиться» ======== */
+(()=>{
+const au=new Audio(); let tab='phone', list=[], queue=[], qi=-1, blobUrl='', q='', req=0;
+const AU='https://api.audius.co/v1', RB=['https://de1.api.radio-browser.info','https://fi1.api.radio-browser.info','https://all.api.radio-browser.info'];
+const db=()=>new Promise((res,rej)=>{ const r=indexedDB.open('kotak_music',1); r.onupgradeneeded=()=>r.result.createObjectStore('tracks',{keyPath:'id',autoIncrement:true}); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
+const tx=async(mode,fn)=>{ const d=await db(); return new Promise((res,rej)=>{ const t=d.transaction('tracks',mode), r=fn(t.objectStore('tracks')); t.oncomplete=()=>{ d.close(); res(r&&r.result); }; t.onerror=t.onabort=()=>{ d.close(); rej(t.error); }; }); };
+const getJson=async u=>{ const r=await fetch(u); if(!r.ok) throw new Error('ошибка '+r.status); return r.json(); };
+
+const loaders={
+  phone:async()=>((await tx('readonly',s=>s.getAll()))||[]).map(x=>({key:'p'+x.id,dbId:x.id,title:x.name.replace(/\.[^.]+$/,''),sub:fmtSize(x.size),blob:x.blob})),
+  audius:async()=>{ const j=await getJson(q?`${AU}/tracks/search?query=${encodeURIComponent(q)}&app_name=SPHERA`:`${AU}/tracks/trending?app_name=SPHERA`);
+    return (j.data||[]).filter(x=>x.is_streamable!==false).slice(0,50).map(x=>({key:'a'+x.id,title:x.title,sub:(x.user?.name||'')+' · Audius',art:x.artwork?.['150x150']||'',src:`${AU}/tracks/${encodeURIComponent(x.id)}/stream?app_name=SPHERA`})); },
+  radio:async()=>{ const p=`/json/stations/search?hidebroken=true&is_https=true&order=clickcount&reverse=true&limit=80&`+(q?'name='+encodeURIComponent(q):'countrycode=KZ'); let err;
+    for(const h of RB){ try{ const j=await getJson(h+p); return j.filter(s=>/^https:/.test(s.url_resolved||'')&&!s.hls).map(s=>({key:'r'+s.stationuuid,title:(s.name||'').trim(),sub:'Радио'+(s.country?' · '+s.country:''),art:/^https:/.test(s.favicon||'')?s.favicon:'',src:s.url_resolved,live:true})); }catch(e){ err=e; } }
+    throw err; }
+};
+
+function page(){
+  let el=$('muspage'); if(el) return el;
+  el=document.createElement('section'); el.className='page'; el.id='muspage'; el.hidden=true;
+  el.innerHTML=`<header class="page-head"><button type="button" class="round" data-mu="back" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Музыка</h2></header>
+  <div class="mu-tabs">${[['phone','С телефона'],['audius','Audius'],['radio','Радио']].map(t=>`<button type="button" data-mt="${t[0]}">${t[1]}</button>`).join('')}</div>
+  <form class="mu-find" id="mu-find"><input id="mu-q" type="search" placeholder="Поиск" autocomplete="off"></form>
+  <div class="mu-list" id="mu-list"></div>
+  <div class="mu-bar" id="mu-bar" hidden><i class="mu-prog"><b id="mu-prog"></b></i><span><b id="mu-t"></b><small id="mu-s"></small></span><button type="button" data-mu="prev" aria-label="Назад">⏮</button><button type="button" data-mu="toggle" id="mu-pp" aria-label="Пауза"></button><button type="button" data-mu="next" aria-label="Дальше">⏭</button><button type="button" data-mu="stop" aria-label="Выключить">✕</button></div>
+  <input type="file" id="mu-in" accept="audio/*" multiple hidden>`;
+  $('budpage').parentNode.appendChild(el);
+  el.onclick=async e=>{
+    const t=e.target.closest('[data-mt]'); if(t){ tab=t.dataset.mt; q=''; $('mu-q').value=''; return load(); }
+    const a=e.target.closest('[data-mu]'); if(a){ const k=a.dataset.mu; if(k==='back') return closePage(); if(k==='add') return $('mu-in').click(); return window.sphMusic(k); }
+    const d=e.target.closest('[data-del]'); if(d){ await tx('readwrite',s=>s.delete(+d.dataset.del)); return load(); }
+    const i=e.target.closest('[data-i]'); if(i){ const n=+i.dataset.i; if(queue[qi]?.key===list[n].key) return window.sphMusic('toggle'); queue=list.slice(); play(n); }
+  };
+  $('mu-find').onsubmit=e=>{ e.preventDefault(); q=$('mu-q').value.trim(); $('mu-q').blur(); load(); };
+  $('mu-in').onchange=async e=>{ const fs=[...e.target.files]; e.target.value='';
+    try{ for(const f of fs){ if(f.size>50*1024*1024){ toast('Файл больше 50 МБ'); continue; } await tx('readwrite',s=>s.add({name:f.name||'Песня',size:f.size,blob:f})); } }
+    catch(err){ toast('Не добавилось: мало места на телефоне'); }
+    load(); };
+  return el;
+}
+function paintList(){
+  const el=$('mu-list'); if(!el) return; const cur=queue[qi]?.key;
+  const add=tab==='phone'?'<button type="button" class="mu-add" data-mu="add">+ Добавить песни</button>':'';
+  el.innerHTML=add+(list.length?list.map((x,n)=>`<div class="mu-row${x.key===cur?' on':''}"><button type="button" class="mu-main" data-i="${n}"><span class="mu-art">${x.art?`<img src="${esc(x.art)}" alt="" loading="lazy">`:'♪'}</span><span class="mu-tx"><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span></button>${x.dbId?`<button type="button" data-del="${x.dbId}" aria-label="Убрать">✕</button>`:''}</div>`).join(''):`<p class="muted">${tab==='phone'?'Здесь будут твои песни':'Ничего не найдено'}</p>`);
+}
+async function load(){
+  const my=++req; $('muspage').querySelectorAll('[data-mt]').forEach(b=>b.classList.toggle('on',b.dataset.mt===tab));
+  $('mu-find').hidden=tab==='phone'; $('mu-list').innerHTML='<p class="muted">Загружаю…</p>';
+  try{ const r=await loaders[tab](); if(my!==req) return; list=r; paintList(); }
+  catch(e){ if(my===req) $('mu-list').innerHTML=`<p class="muted">Не загрузилось: ${esc(e.message||e)}</p>`; }
+}
+function paintBar(){
+  const x=queue[qi], bar=$('mu-bar'); let fab=$('mu-fab');
+  if(!fab){ fab=document.createElement('button'); fab.type='button'; fab.id='mu-fab'; fab.textContent='♪'; fab.setAttribute('aria-label','Музыка'); fab.onclick=open; document.body.appendChild(fab); }
+  fab.hidden=!x||au.paused||($('muspage')&&!$('muspage').hidden);
+  if(!bar) return; bar.hidden=!x; if(!x) return;
+  $('mu-t').textContent=x.title; $('mu-s').textContent=x.sub; $('mu-pp').textContent=au.paused?'▶':'⏸';
+}
+function sync(){
+  paintBar(); const x=queue[qi]; if(!x) return;
+  try{ window.KotakNative?.music?.(x.title,x.sub,!au.paused); }catch(_){}
+  if('mediaSession' in navigator){ navigator.mediaSession.metadata=new MediaMetadata({title:x.title,artist:x.sub});
+    for(const [a,k] of [['play','play'],['pause','pause'],['previoustrack','prev'],['nexttrack','next']]) navigator.mediaSession.setActionHandler(a,()=>window.sphMusic(k)); }
+}
+function play(n){
+  if(!queue.length) return; qi=(n+queue.length)%queue.length; const x=queue[qi];
+  stopVoice(); if(blobUrl) URL.revokeObjectURL(blobUrl); blobUrl=x.blob?URL.createObjectURL(x.blob):'';
+  au.src=blobUrl||x.src; au.play().catch(e=>{ if(e.name!=='AbortError') toast('Не играет: '+(e.message||e)); }); sync(); paintList();
+}
+function stop(){ au.pause(); au.removeAttribute('src'); queue=[]; qi=-1; try{ window.KotakNative?.musicStop?.(); }catch(_){} if('mediaSession' in navigator) navigator.mediaSession.metadata=null; paintBar(); paintList(); }
+window.sphMusic=k=>{ if(k==='stop') return stop(); if(!queue[qi]) return;
+  if(k==='next') play(qi+1); else if(k==='prev') play(qi-1); else if(k==='pause') au.pause(); else if(k==='play') au.play().catch(()=>{}); else au.paused?au.play().catch(()=>{}):au.pause(); };
+window.sphMusicPause=()=>{ if(!au.paused) au.pause(); };
+au.onplay=au.onpause=sync;
+au.onended=()=>{ if(!queue[qi]?.live) play(qi+1); };
+au.ontimeupdate=()=>{ const p=$('mu-prog'); if(p) p.style.width=(Number.isFinite(au.duration)&&au.duration>0?au.currentTime/au.duration*100:0)+'%'; };
+au.onerror=()=>{ if(au.getAttribute('src')) toast('Не удалось включить этот трек'); };
+/* звонок (живой поток) ставит музыку на паузу */
+const origPlay=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(){ if(this!==au&&this.srcObject&&!this.muted) window.sphMusicPause(); return origPlay.call(this); };
+function open(){ const el=page(); if(el.hidden){ openPage(el); load(); } paintBar(); }
+window.addEventListener('popstate',()=>setTimeout(paintBar,0));
+$('m-music').onclick=()=>{ $('menu').hidden=true; open(); };
+})();
+
+/* ---- приём из меню «Поделиться» (только APK) ---- */
+function handleShare(){
+  if(!me||!window.KotakNative?.takeShare) return; let s=''; try{ s=window.KotakNative.takeShare()||''; }catch(e){} if(!s) return;
+  let d; try{ d=JSON.parse(s); }catch(e){ return; }
+  if(!d.text&&!d.files?.length) return toast('Не удалось получить файл (не больше 50 МБ)');
+  document.getElementById('share-sheet')?.remove();
+  const el=document.createElement('div'); el.className='sheet'; el.id='share-sheet';
+  el.innerHTML=`<div class="sheet-body"><h4>Отправить в чат</h4><div class="fl">${chats.filter(c=>!c.gone).map(c=>`<button type="button" data-sc="${esc(c.id)}">${esc(c.title)}</button>`).join('')||'<p class="muted">Нет чатов</p>'}</div><button type="button" class="muted" data-x>Отмена</button></div>`;
+  el.onclick=async e=>{ if(e.target===el||e.target.closest('[data-x]')) return el.remove();
+    const b=e.target.closest('[data-sc]'); if(!b) return; const c=chats.find(x=>String(x.id)===b.dataset.sc); el.remove(); if(!c) return;
+    closeAllPages(); await openChat(c); if(current?.id!==c.id) return;
+    if(d.text){ const t=$('text'); t.value=d.text.slice(0,4000); t.dispatchEvent(new Event('input')); }
+    const media=[];
+    for(const f of d.files||[]){ try{ const blob=await (await fetch(window.Capacitor.convertFileSrc('file://'+f.path))).blob(); const file=new File([blob],f.name,{type:f.type||blob.type});
+        if(/^(image|video)\//.test(file.type)) media.push(file); else await sendDoc(file); }catch(err){ toast('Не удалось открыть файл'); } }
+    if(media.length) medOpen(media);
+  };
+  document.body.appendChild(el);
+}
