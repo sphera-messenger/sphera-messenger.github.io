@@ -363,6 +363,26 @@ const DATA=`
 Голосовых сообщений пока нет.|Дауыстық хабарламалар әзірге жоқ.|No voice messages yet.
 Можно ли восстановить пароль?|Құпиясөзді қалпына келтіруге бола ма?|Can I recover my password?
 Написать владельцу в SPHERA|SPHERA-та иесіне жазу|Message the owner in SPHERA
+Вход|Кіру|Log in
+Регистрация|Тіркелу|Sign up
+Юзернейм|Юзернейм|Username
+Повторите пароль|Құпиясөзді қайталаңыз|Repeat password
+Показать|Көрсету|Show
+Скрыть|Жасыру|Hide
+Надёжность пароля|Құпиясөз сенімділігі|Password strength
+Надёжность: слабая|Сенімділігі: әлсіз|Strength: weak
+Надёжность: средняя|Сенімділігі: орташа|Strength: medium
+Надёжность: высокая|Сенімділігі: жоғары|Strength: strong
+8 символов и больше|8 таңба және одан көп|8 characters or more
+буквы и цифры|әріптер мен сандар|letters and numbers
+большая буква или знак|бас әріп немесе белгі|capital letter or symbol
+Пароли совпадают|Құпиясөздер сәйкес|Passwords match
+Пароли не совпадают.|Құпиясөздер сәйкес емес.|Passwords do not match.
+Пароли не совпадают|Құпиясөздер сәйкес емес|Passwords do not match
+Напиши своё имя.|Атыңды жаз.|Enter your name.
+Добавь в пароль буквы и цифры.|Құпиясөзге әріптер мен сандар қос.|Use both letters and numbers.
+Этот юзернейм уже занят.|Бұл юзернейм бос емес.|This username is taken.
+Неверный юзернейм или пароль.|Юзернейм немесе құпиясөз қате.|Wrong username or password.
 Войди в свой аккаунт SPHERA|SPHERA аккаунтыңа кір|Log in to your SPHERA account
 Сколько хранятся фото и видео?|Фото мен бейне қанша сақталады?|How long are photos and videos kept?
 Выбери хотя бы одного участника|Кемінде бір қатысушыны таңда|Choose at least one member

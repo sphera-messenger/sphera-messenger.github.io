@@ -82,12 +82,28 @@ function usernameEmail(username) { return `${username.toLowerCase()}@users.kotak
 function validUsername(value) { return /^[a-z0-9_]{3,24}$/.test(value); }
 function setAuthMode(mode) {
   authMode=mode;
-  $('auth-title').textContent=mode==='login'?'С возвращением':'Создать аккаунт';
-  $('auth-hint').textContent=mode==='login'?'Войди в свой аккаунт SPHERA':'Придумай уникальный username и пароль';
-  $('auth-submit').textContent=mode==='login'?'Войти':'Зарегистрироваться';
-  $('auth-switch').textContent=mode==='login'?'Нет аккаунта? Зарегистрироваться':'Уже есть аккаунт? Войти';
-  $('auth-password').autocomplete=mode==='login'?'current-password':'new-password';
+  const reg=mode==='register';
+  $('auth-seg').dataset.mode=mode;
+  $('auth-seg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.mode===mode)));
+  $('auth-title').textContent=reg?'Создать аккаунт':'С возвращением';
+  $('af-name').hidden=!reg; $('af-pass2').hidden=!reg; $('auth-strength').hidden=!reg;
+  $('auth-name').required=reg; $('auth-password2').required=reg; $('auth-password2').value='';
+  $('auth-submit').textContent=reg?'Создать аккаунт':'Войти';
+  $('auth-password').autocomplete=reg?'new-password':'current-password';
   $('auth-error').textContent='';
+  paintPass();
+}
+function passChecks(p){
+  return {len:p.length>=8, mix:/\p{L}/u.test(p)&&/\d/.test(p), extra:/\p{Lu}|[^\p{L}\d]/u.test(p)};
+}
+function paintPass(){
+  const p=$('auth-password').value, p2=$('auth-password2').value, c=passChecks(p);
+  const score=p?[c.len,c.mix,c.extra,p.length>=12].filter(Boolean).length:0;
+  const level=!p?0:(!c.len||!c.mix)?Math.min(score,1)||1:score;
+  $('auth-strength').dataset.score=String(level);
+  $('as-label').textContent=!p?'Надёжность пароля':level<=1?'Надёжность: слабая':level<4?'Надёжность: средняя':'Надёжность: высокая';
+  for(const k of ['len','mix','extra']) $('as-'+k).classList.toggle('ok',c[k]);
+  const m=$('as-match'); m.textContent=!p2?'':p===p2?'Пароли совпадают':'Пароли не совпадают'; m.classList.toggle('ok',!!p2&&p===p2);
 }
 function getAuthLock() {
   try {
@@ -114,21 +130,32 @@ async function authSubmit(event) {
   const password=$('auth-password').value;
   if(!validUsername(username)) return $('auth-error').textContent='Username: 3–24 символа, только a-z, 0-9 и _.';
   if(password.length<8 || password.length>72) return $('auth-error').textContent='Пароль должен быть от 8 до 72 символов.';
+  const name=$('auth-name').value.trim();
+  if(authMode==='register'){
+    const c=passChecks(password);
+    if(!name) return $('auth-error').textContent='Напиши своё имя.';
+    if(!c.mix) return $('auth-error').textContent='Добавь в пароль буквы и цифры.';
+    if(password!==$('auth-password2').value) return $('auth-error').textContent='Пароли не совпадают.';
+  }
   $('auth-submit').disabled=true; $('auth-error').textContent='';
   try {
     if(authMode==='register') {
-      const {data,error}=await client.auth.signUp({email:usernameEmail(username),password,options:{data:{username}}});
+      const {data,error}=await client.auth.signUp({email:usernameEmail(username),password,options:{data:{username,name}}});
       if(error) throw error;
       if(!data.session) {
         $('auth-error').textContent='Аккаунт создан. Если включено подтверждение email, отключи Confirm email в Supabase и попробуй снова.';
         return;
       }
+      // если профиль уже создан базой, записываем в него имя
+      const named=await client.from('profiles').update({display_name:name}).eq('id',data.user.id);
+      if(named.error) console.warn('display_name',named.error);
     } else {
       const {error}=await client.auth.signInWithPassword({email:usernameEmail(username),password});
       if(error) throw error;
     }
     localStorage.setItem('sphera_auth_fails', '0');
     await loadSession();
+    $('auth-form').reset(); setAuthMode('login');
   } catch(error) {
     let fails = Number(localStorage.getItem('sphera_auth_fails') || 0) + 1;
     localStorage.setItem('sphera_auth_fails', String(fails));
@@ -137,7 +164,8 @@ async function authSubmit(event) {
       localStorage.setItem('sphera_auth_fails', '0');
       $('auth-error').textContent='Много неверных попыток. Вход заблокирован на 30 секунд.';
     } else {
-      $('auth-error').textContent=error.message || 'Не удалось выполнить вход.';
+      const known={'User already registered':'Этот юзернейм уже занят.','Invalid login credentials':'Неверный юзернейм или пароль.'};
+      $('auth-error').textContent=known[error.message] || error.message || 'Не удалось выполнить вход.';
     }
   }
   finally { $('auth-submit').disabled=false; }
@@ -151,7 +179,7 @@ async function loadSession() {
   if(error) throw error;
   if(!profile) {
     const username=user.user_metadata?.username || user.email?.split('@')[0];
-    const result=await client.from('profiles').upsert({id:user.id,username,display_name:username},{onConflict:'id'}).select().single();
+    const result=await client.from('profiles').upsert({id:user.id,username,display_name:user.user_metadata?.name||username},{onConflict:'id'}).select().single();
     if(result.error) throw result.error;
     profile=result.data;
   }
@@ -782,7 +810,10 @@ function setTab(tab) { if(tab==='profile') setTimeout(()=>loadMyStories().catch(
 }
 async function logout() { try{ mcClear(); }catch(_){} if(me) accSave(accList().filter(x=>x.id!==me.id)); isAdm=false; admUsers=[]; tickets=[]; adminLog=[]; if(admCh){ client.removeChannel(admCh); admCh=null; } renderSettingsMain(); if(call) endCall('remote',true); await stopCalls(); await stopRealtime(); await stopPresence(); await dropPush(); await client.auth.signOut(); current=null; chats=[]; $('app').hidden=true; $('auth-wrap').hidden=false; setAuthMode('login'); }
 $('auth-form').addEventListener('submit',authSubmit);
-$('auth-switch').onclick=()=>setAuthMode(authMode==='login'?'register':'login');
+$('auth-seg').onclick=e=>{ const b=e.target.closest('button[data-mode]'); if(b&&b.dataset.mode!==authMode) setAuthMode(b.dataset.mode); };
+$('auth-form').addEventListener('input',()=>{ $('auth-error').textContent=''; }); $('auth-password').addEventListener('input',paintPass); $('auth-password2').addEventListener('input',paintPass);
+$('auth-form').addEventListener('click',e=>{ const b=e.target.closest('[data-eye]'); if(!b) return; const i=$(b.dataset.eye), show=i.type==='password'; i.type=show?'text':'password'; b.textContent=show?'Скрыть':'Показать'; });
+$('auth-form').addEventListener('reset',()=>$('auth-form').querySelectorAll('[data-eye]').forEach(b=>{ $(b.dataset.eye).type='password'; b.textContent='Показать'; }));
 /* ---- 0.51.0: несколько аккаунтов, имя контакта только для себя ---- */
 const ACC_KEY='kotak_accs';
 const accList=()=>{ try{ return JSON.parse(localStorage.getItem(ACC_KEY)||'[]'); }catch(e){ return []; } };
@@ -1925,7 +1956,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.64.14';
+const APP_VERSION='0.64.15';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
