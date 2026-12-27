@@ -391,6 +391,12 @@ const DATA=`
 Публикация|Жарияланым|Post
 ▶ Смотреть здесь|▶ Осында көру|▶ Watch here
 Открыть в Instagram|Instagram-да ашу|Open in Instagram
+Нужно обновить приложение|Қосымшаны жаңарту керек|Update the app
+Вышла новая версия|Жаңа нұсқа шықты|A new version is out
+Эта версия больше не работает. Скачайте новую и установите поверх старой.|Бұл нұсқа енді жұмыс істемейді. Жаңасын жүктеп, ескісінің үстінен орнатыңыз.|This version no longer works. Download the new one and install it over the old one.
+Скачайте её и установите поверх старой.|Оны жүктеп, ескісінің үстінен орнатыңыз.|Download it and install it over the old one.
+Новая версия|Жаңа нұсқа|New version
+Скачать обновление|Жаңартуды жүктеу|Download update
 Свернуть|Жию|Collapse
 Войди в свой аккаунт SPHERA|SPHERA аккаунтыңа кір|Log in to your SPHERA account
 Сколько хранятся фото и видео?|Фото мен бейне қанша сақталады?|How long are photos and videos kept?

@@ -268,11 +268,12 @@ async function adminBroadcastUpdate(){
 function showUpdateModal(version,force){
   $('update-modal')?.remove();
   const m=document.createElement('div');
-  m.id='update-modal'; m.className='own-ov';
-  if(force){ m.style.cssText='z-index:2147483000;background:var(--bg)'; document.activeElement?.blur(); }
-  const text=force?'Эта версия приложения устарела. Чтобы продолжить, установите новую ('+esc(version)+').':'Вышла новая версия приложения ('+esc(version)+').';
-  m.innerHTML=`<div class="own-card" role="dialog" aria-modal="true"><div class="own-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div><h3>${force?'Требуется обновление':'Доступно обновление'} SPHERA</h3><p>${text}</p><a class="own-btn pri" href="${APK_PAGE}" target="_blank" rel="noopener">Скачать APK</a>${force?'':'<button class="own-x" type="button" style="background:none;color:var(--mu);margin-top:8px">Позже</button>'}</div>`;
-  m.querySelector('.own-x')?.addEventListener('click',()=>{ updateLater=version; m.remove(); });
+  m.id='update-modal'; m.className=force?'upd force':'upd';
+  if(force){ m.style.zIndex='2147483000'; document.activeElement?.blur(); }
+  const title=force?'Нужно обновить приложение':'Вышла новая версия';
+  const text=force?'Эта версия больше не работает. Скачайте новую и установите поверх старой.':'Скачайте её и установите поверх старой.';
+  m.innerHTML=`<div class="upd-brand">SPHERA</div><div class="upd-box" role="dialog" aria-modal="true"><h3>${title}</h3><p>${text}</p><div class="upd-ver"><span>Новая версия</span><span>${esc(version)}</span></div><a class="upd-btn" href="${APK_PAGE}" target="_blank" rel="noopener">Скачать обновление</a>${force?'':'<button class="upd-later" type="button">Позже</button>'}</div>`;
+  m.querySelector('.upd-later')?.addEventListener('click',()=>{ updateLater=version; m.remove(); });
   document.body.appendChild(m);
 }
 
@@ -824,7 +825,7 @@ async function toggleVoice(btn){
 
 let roomPushed=false, cardPushed=false;
 function closeRoom(){ secRoom=false; applySecure(); updateFlagChip(); rsClose(); pinnedId=null; pinList=[]; pinIdx=0; $('pin-bar').hidden=true; $('card').hidden=true; cardPushed=false; cancelEdit(); stopTyping(); stopRecording(false); stopVoice(); $('app').dataset.view='list'; current=null; replyTo=null; $('reply-bar').hidden=true; $('room').hidden=true; $('empty').hidden=false; renderChats(); }
-window.addEventListener('popstate',()=>{ if(typeof svPop==='function'&&svPop()) return; if(lbSkip>0){ lbSkip--; return; } if(lbPushed){ lbPushed=false; lbHide(); return; } if(pageDepth>0){ pageDepth--; const o=[...document.querySelectorAll('.page:not([hidden])')].pop(); if(o) o.hidden=true; return; } if(!$('card').hidden){ $('card').hidden=true; cardPushed=false; return; } roomPushed=false; if($('app').dataset.view==='room') closeRoom(); });
+window.addEventListener('popstate',()=>{ if(igClose()) return; if(typeof svPop==='function'&&svPop()) return; if(lbSkip>0){ lbSkip--; return; } if(lbPushed){ lbPushed=false; lbHide(); return; } if(pageDepth>0){ pageDepth--; const o=[...document.querySelectorAll('.page:not([hidden])')].pop(); if(o) o.hidden=true; return; } if(!$('card').hidden){ $('card').hidden=true; cardPushed=false; return; } roomPushed=false; if($('app').dataset.view==='room') closeRoom(); });
 function setTab(tab) { if(tab==='profile') setTimeout(()=>loadMyStories().catch(()=>{}),0);
   for(const name of ['chats','contacts','settings','profile']) $('pane-'+name).hidden=name!==tab;
   $('side').dataset.tab=tab;
@@ -1979,7 +1980,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.64.17';
+const APP_VERSION='0.64.18';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -3046,11 +3047,16 @@ function igFind(t){ const m=String(t||'').match(IG_RE); if(!m) return null;
 const igPlayBtn=()=>`<button type="button" data-ig="play">▶ Смотреть здесь</button><button type="button" data-ig="open">Открыть в Instagram</button>`;
 function igHtml(m){ const g=igFind(m.content);
   return (g.text?`<div class="ymt">${lnk(g.text)}</div>`:'')+`<div class="ymc igc" data-url="${esc(g.url)}"><div class="ymc-h"><span class="ymc-i">▶</span><div><b>Instagram</b><small>${g.kind}</small></div></div><div class="ymc-pl">${igPlayBtn()}</div></div>`; }
+function igClose(){ const v=$('ig-view'); if(!v) return false; v.remove(); return true; }
 function igClick(b){ const card=b.closest('.igc'); if(!card) return; const g=igFind(card.dataset.url); if(!g) return;
-  if(b.dataset.ig==='open') return void window.open(g.url,IS_NATIVE?'_system':'_blank','noopener');
-  const box=card.querySelector('.ymc-pl'), open=b.dataset.ig==='play';
-  card.classList.toggle('open',open);
-  box.innerHTML=open?`<iframe src="${esc(g.url)}embed/" title="Instagram" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe><button type="button" data-ig="close">Свернуть</button><button type="button" data-ig="open">Открыть в Instagram</button>`:igPlayBtn(); }
+  const out=()=>window.open(g.url,IS_NATIVE?'_system':'_blank','noopener');
+  if(b.dataset.ig==='open') return void out();
+  igClose(); document.activeElement?.blur();
+  const v=document.createElement('div'); v.id='ig-view'; v.className='igv';
+  v.innerHTML=`<div class="igv-top"><button type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span>Instagram</span></div><iframe src="${esc(g.url)}embed/" title="Instagram" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe><button type="button" class="igv-out">Открыть в Instagram</button>`;
+  v.querySelector('.igv-top button').onclick=()=>history.back();
+  v.querySelector('.igv-out').onclick=out;
+  history.pushState({ig:1},''); document.body.appendChild(v); }
 
 /* ======== 0.58.0: истории как в Telegram — лента кружков, плеер, редактор с превью, приватность ======== */
 let svPushed=false, ctMap=new Map(), ctOk=false; const ctProf={}; const stProf={}, stSeenViews=new Set(), stNoPoster=new Set(); let stMuted=false, stDraft=null;
