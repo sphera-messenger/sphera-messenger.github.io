@@ -52,5 +52,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ -f SPHERA-release.apk ]; then
-            gh release create "apk-${{ github.run_number }}" SPHERA-release.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "SPHERA APK ${{ github.run_number }}" --notes "Приложение для Android"
+            gh release create "apk-${{ github.run_number }}" SPHERA-release.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "SPHERA $(sed -n "s/.*APP_VERSION='\([^']*\)'.*/\1/p" app.js | head -1)" --notes "Приложение для Android"
           fi
