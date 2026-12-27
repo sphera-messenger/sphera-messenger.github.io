@@ -230,6 +230,27 @@ async function checkUpdate(){
   if(force||(verLess(APP_VERSION,r.latest)&&updateLater!==r.latest)) showUpdateModal(r.latest,force);
   else $('update-modal')?.remove();
 }
+/* 0.64.16: пункт «Обновление» в настройках */
+const APK_FILE='https://github.com/sphera-messenger/sphera-messenger.github.io/releases/latest/download/SPHERA-release.apk';
+function updPage(){
+  return `<div class="card2 upd"><b>Версия ${APP_VERSION}</b><p class="muted" id="upd-text">${IS_NATIVE?'Проверяю обновление…':'Веб-версия обновляется сама.'}</p><div id="upd-act"></div></div>`;
+}
+async function updCheck(){
+  if(!IS_NATIVE) return;
+  let latest=null;
+  const take=v=>{ if(v&&(!latest||verLess(latest,v))) latest=v; };
+  await Promise.all([
+    fetch('https://api.github.com/repos/sphera-messenger/sphera-messenger.github.io/releases/latest',{cache:'no-store'})
+      .then(r=>r.ok?r.json():null).then(rel=>take((String(rel?.name||'').match(/\d+\.\d+\.\d+/)||[])[0])).catch(()=>{}),
+    (async()=>{ try{ const {data}=await client.from('app_release').select('latest').eq('id',1).maybeSingle(); take(data?.latest); }catch(e){} })()
+  ]);
+  const t=$('upd-text'), a=$('upd-act'); if(!t||!a) return;
+  if(!latest){ t.textContent='Не удалось проверить. Проверь интернет и открой этот пункт ещё раз.'; a.innerHTML=''; return; }
+  if(verLess(APP_VERSION,latest)){
+    t.textContent='Доступна новая версия '+latest;
+    a.innerHTML=`<a class="primary upd-btn" href="${APK_FILE}" target="_blank" rel="noopener">Обновить</a>`;
+  } else { t.textContent='Обновление не требуется. У вас актуальная версия.'; a.innerHTML=''; }
+}
 async function adminBroadcastUpdate(){
   if(!confirm('Объявить версию '+APP_VERSION+' всем пользователям APK?\n\nСначала убедись, что APK этой версии уже можно скачать на сайте.')) return;
   const force=confirm('Сделать обновление ОБЯЗАТЕЛЬНЫМ?\n\nОК — версии ниже '+APP_VERSION+' будут заблокированы.\nОтмена — обычный баннер с кнопкой «Позже».');
@@ -513,6 +534,7 @@ function fillMessage(div,m){
     :(m.message_type==='text'&&/^\[\[bud\]\]\{/.test(m.content||''))?budHtml(m)
     :(m.message_type==='text'&&/^\[\[plan\]\]\{/.test(m.content||''))?planHtml(m)
     :(m.message_type==='text'&&/^\[\[debt\]\]\{/.test(m.content||''))?debtHtml(m)
+    :(m.message_type==='text'&&igFind(m.content))?igHtml(m)
     :(m.message_type==='text'&&ymFind(m.content))?ymHtml(m)
     :(m.once&&['image','video','voice'].includes(m.message_type))?onceHtml(m,mine)
     :(m.message_type==='file')?fileHtml(m)
@@ -1012,6 +1034,7 @@ buildReactRow(false);
 $('msgs').onclick=e=>{
   if(Date.now()-msgLpT<700) return;
   if(selMode){ const sm=e.target.closest('.m'); if(sm) selToggle(sm); return; }
+  { const ig=e.target.closest('[data-ig]'); if(ig){ igClick(ig); return; } }
   { const yb=e.target.closest('[data-ym]'); if(yb){ ymClick(yb); return; } }
   const ph=e.target.closest('.mph'); if(ph){ const box=ph.closest('.media'); delete box.dataset.done; box.dataset.manual='1'; loadMedia(box); return; }
   const wv=e.target.closest('.wave'); if(wv){ const pb0=wv.closest('.vm').querySelector('.vplay'); if(pb0===voiceBtn&&voiceAudio){ const rc=wv.getBoundingClientRect(), tt=Number.isFinite(voiceAudio.duration)?voiceAudio.duration:Number(pb0.dataset.ms)/1000; try{ voiceAudio.currentTime=Math.max(0,Math.min(1,(e.clientX-rc.left)/rc.width))*tt; }catch(_){} } else toggleVoice(pb0); return; }
@@ -1956,7 +1979,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.64.15';
+const APP_VERSION='0.64.17';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -2125,6 +2148,7 @@ const SETTINGS=[
   {id:'chats',t:'Настройки чатов',i:'chat',rows:[{t:'Новогоднее оформление',sw:1,act:'winter'},{t:'Классический дизайн',sw:1,act:'classic'},{t:'Размер текста',seg:'fs'},{t:'Быстрая реакция (двойной тап)',go:'qrx',vf:()=>qrxGet()},{t:'Обои',go:'wp'},{t:'Цвет сообщений',go:'bubbles'},{t:'Тема',seg:'theme'},{t:'Настроить свою тему',go:'ctheme'},{t:'Клавиатура после отправки',seg:'kb'},{t:'Автовоспроизведение видео',sw:1,act:'autoplay'},{t:'Автозагрузка медиа',sw:1,act:'autoload'},{t:'Отображение времени сообщений',sw:1,act:'time'}]},
   {id:'data',t:'Данные и память',i:'db',rows:[{t:'Мои файлы в чатах',go:'files'}]},
   {id:'lang',t:'Язык',i:'globe',rows:[{t:'Русский',lg:'ru'},{t:'Қазақша',lg:'kk'},{t:'English',lg:'en'}]},
+  {id:'update',t:'Обновление',i:'info',custom:updPage,after:updCheck},
   {id:'about',t:'О приложении',i:'info',about:1,rows:[{t:'Telegram-канал SPHERA',i:'chat',url:'https://t.me/kotak_app'},{t:'Поддержка',go:'support'},{t:'Политика конфиденциальности',go:'policy'}]},
   {id:'help',t:'Помощь',i:'help',rows:[{t:'Разработчик',go:'support'},{t:'FAQ',go:'faq'},{t:'Сообщить об ошибке',go:'fb-bug'},{t:'Предложить улучшение',go:'fb-idea'},{t:'Проверить базу данных',act:'diag',chev:1}]}
 ];
@@ -3013,6 +3037,20 @@ function ymClick(b){ const card=b.closest('.ymc'); if(!card) return; const url=c
   if(b.dataset.ym==='open') return ymOpen(url);
   const emb=b.dataset.emb||''; if(!/^https:\/\/music\.yandex\.ru\/iframe\//.test(emb)) return ymOpen(url);
   const box=card.querySelector('.ymc-pl'); box.innerHTML=`<iframe src="${esc(emb)}" width="100%" height="${Number(b.dataset.h)||120}" frameborder="0" allow="clipboard-write; autoplay" loading="lazy" style="border:0;border-radius:12px"></iframe><button type="button" data-ym="open">Открыть в Яндекс Музыке</button>`; }
+
+/* ======== 0.64.17: Instagram — рилс смотрится прямо в переписке ======== */
+const IG_RE=/https?:\/\/(?:www\.)?instagram\.com\/(?:[A-Za-z0-9_.]+\/)?(reels?|p|tv)\/([A-Za-z0-9_-]+)[^\s<>"']*/i;
+function igFind(t){ const m=String(t||'').match(IG_RE); if(!m) return null;
+  const type=m[1].toLowerCase()==='reels'?'reel':m[1].toLowerCase();
+  return {url:`https://www.instagram.com/${type}/${m[2]}/`,kind:type==='p'?'Публикация':'Рилс',text:String(t).replace(m[0],'').trim()}; }
+const igPlayBtn=()=>`<button type="button" data-ig="play">▶ Смотреть здесь</button><button type="button" data-ig="open">Открыть в Instagram</button>`;
+function igHtml(m){ const g=igFind(m.content);
+  return (g.text?`<div class="ymt">${lnk(g.text)}</div>`:'')+`<div class="ymc igc" data-url="${esc(g.url)}"><div class="ymc-h"><span class="ymc-i">▶</span><div><b>Instagram</b><small>${g.kind}</small></div></div><div class="ymc-pl">${igPlayBtn()}</div></div>`; }
+function igClick(b){ const card=b.closest('.igc'); if(!card) return; const g=igFind(card.dataset.url); if(!g) return;
+  if(b.dataset.ig==='open') return void window.open(g.url,IS_NATIVE?'_system':'_blank','noopener');
+  const box=card.querySelector('.ymc-pl'), open=b.dataset.ig==='play';
+  card.classList.toggle('open',open);
+  box.innerHTML=open?`<iframe src="${esc(g.url)}embed/" title="Instagram" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe><button type="button" data-ig="close">Свернуть</button><button type="button" data-ig="open">Открыть в Instagram</button>`:igPlayBtn(); }
 
 /* ======== 0.58.0: истории как в Telegram — лента кружков, плеер, редактор с превью, приватность ======== */
 let svPushed=false, ctMap=new Map(), ctOk=false; const ctProf={}; const stProf={}, stSeenViews=new Set(), stNoPoster=new Set(); let stMuted=false, stDraft=null;

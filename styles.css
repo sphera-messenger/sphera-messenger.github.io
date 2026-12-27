@@ -1528,3 +1528,8 @@ html body .auth-box .primary{height:52px;border-radius:26px;background:var(--pr)
 .auth-box .auth-error{text-align:center}.auth-box .auth-error:empty{display:none}
 html body .auth-card .auth-logo{flex-direction:column;gap:6px}html body .auth-card .auth-logo .logo-img{height:72px;width:auto}
 html.light .auth-box{background:#fff}html.light .af{background:#fff}
+
+/* 0.64.16 */
+.card2.upd{padding:20px;text-align:center}.upd p{margin:8px 0 0}.upd .upd-btn{display:block;margin-top:16px;padding:15px;border-radius:26px;background:var(--pr);color:#fff;font-weight:700;text-decoration:none}
+/* 0.64.17: Instagram */
+.igc .ymc-i{background:var(--pr);color:#fff;font-size:15px}.igc.open{width:min(340px,76vw);max-width:none}.igc iframe{height:560px;max-height:65vh;border:0;border-radius:12px;background:#fff}

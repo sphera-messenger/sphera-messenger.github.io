@@ -383,6 +383,15 @@ const DATA=`
 Добавь в пароль буквы и цифры.|Құпиясөзге әріптер мен сандар қос.|Use both letters and numbers.
 Этот юзернейм уже занят.|Бұл юзернейм бос емес.|This username is taken.
 Неверный юзернейм или пароль.|Юзернейм немесе құпиясөз қате.|Wrong username or password.
+Обновление|Жаңарту|Update
+Обновить|Жаңарту|Update now
+Проверяю обновление…|Жаңарту тексерілуде…|Checking for updates…
+Веб-версия обновляется сама.|Веб-нұсқа өзі жаңарады.|The web version updates itself.
+Обновление не требуется. У вас актуальная версия.|Жаңарту қажет емес. Сізде соңғы нұсқа.|No update needed. You have the latest version.
+Публикация|Жарияланым|Post
+▶ Смотреть здесь|▶ Осында көру|▶ Watch here
+Открыть в Instagram|Instagram-да ашу|Open in Instagram
+Свернуть|Жию|Collapse
 Войди в свой аккаунт SPHERA|SPHERA аккаунтыңа кір|Log in to your SPHERA account
 Сколько хранятся фото и видео?|Фото мен бейне қанша сақталады?|How long are photos and videos kept?
 Выбери хотя бы одного участника|Кемінде бір қатысушыны таңда|Choose at least one member
