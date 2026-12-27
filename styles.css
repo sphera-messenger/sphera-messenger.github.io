@@ -1567,3 +1567,6 @@ html.edge #app[data-view="room"] .card-top{padding-top:calc(16px + var(--sat))}
 /* 0.64.21: песня в чате */
 .fcard.song button{color:inherit;flex:none}.fcard.song button.fi{color:#fff}.m.me .fcard.song button.fi{color:#1573e8}.fcard.song button.fi svg{width:22px;height:22px;fill:currentColor}
 .fcard.song .fd{padding:8px}.fcard .sbar{display:block;height:4px;margin-top:6px;border-radius:2px;background:#8886;overflow:hidden}.fcard .sbar i{display:block;width:0;height:100%;background:currentColor}
+.sted-mus{display:flex;gap:8px}.sted-mus button{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:22px;background:#ffffff1a;color:#fff;font:600 14px var(--f);min-width:0}.sted-mus button:first-child{flex:1}.sted-mus span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sted-mus .ic{width:20px;height:20px;margin:0}
+.svh .svn{min-width:0}.svh .svn span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sted-row{gap:8px}.sted-row>button{padding:12px}.sted-row .sted-go{flex:1;justify-content:center;min-width:0;padding:12px 8px;font-size:14px}

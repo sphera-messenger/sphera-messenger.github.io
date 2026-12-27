@@ -27,7 +27,7 @@ const stAttr = uid => (uid&&storiesBy[uid]?.length)?` data-su="${esc(uid)}"`:'';
 let lastStories=0;
 async function loadStoriesMap(){
   if(!me||!client||Date.now()-lastStories<20000) return; lastStories=Date.now();
-  const {data,error}=await client.from('stories').select('id,user_id,kind,text,media_path,bg,created_at').gt('created_at',new Date(Date.now()-864e5).toISOString()).order('created_at',{ascending:true});
+  const {data,error}=await client.from('stories').select('*').gt('created_at',new Date(Date.now()-864e5).toISOString()).order('created_at',{ascending:true});
   if(error){ storiesBy={}; return; }
   const m={}; (data||[]).forEach(x=>{ (m[x.user_id]=m[x.user_id]||[]).push(x); });
   const same=JSON.stringify(Object.keys(m).map(k=>[k,m[k].map(x=>x.id)]))===JSON.stringify(Object.keys(storiesBy).map(k=>[k,storiesBy[k].map(x=>x.id)]));
@@ -1981,7 +1981,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.64.21';
+const APP_VERSION='0.64.22';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -2480,7 +2480,7 @@ function openStory(list,i,opts){
   let ov=document.getElementById('sv'); if(!ov){ ov=document.createElement('div'); ov.id='sv'; ov.className='sv'; ov.onclick=svClick; document.body.appendChild(ov); }
   ov.hidden=false; renderStoryView();
 }
-function closeStoryCore(){ const ov=document.getElementById('sv'); if(ov){ ov.querySelectorAll('video').forEach(v=>v.pause()); ov.hidden=true; ov.innerHTML=''; } stView=null; renderChats(); }
+function closeStoryCore(){ stStopAud(stView); const ov=document.getElementById('sv'); if(ov){ ov.querySelectorAll('video').forEach(v=>v.pause()); ov.hidden=true; ov.innerHTML=''; } stView=null; renderChats(); }
 function renderStoryView(){
   const ov=document.getElementById('sv'); if(!ov||!stView) return; const {list,i}=stView, x=list[i]; markSeen(x.id);
   const prog=list.map((_,k)=>`<i class="${k<i?'d':k===i?'c':''}"></i>`).join('');
@@ -2500,14 +2500,15 @@ async function deleteStory(){
   try{
     const {error}=await client.from('stories').delete().eq('id',x.id); if(error) throw error;
     if(x.media_path) client.storage.from('stories').remove([x.media_path]).catch(()=>{});
+    if(x.music_path) client.storage.from('stories').remove([x.music_path]).catch(()=>{});
     closeStory(); lastStories=0; await loadMyStories(); loadStoriesMap().catch(()=>{}); toast('История удалена');
   }catch(e){ toast('Не удалилось: '+(e.message||e)); }
 }
 async function cleanupStories(){
   const cut=new Date(Date.now()-ARCH).toISOString();
-  const {data}=await client.from('stories').select('id,media_path').eq('user_id',me.id).lt('created_at',cut).limit(50);
+  const {data}=await client.from('stories').select('*').eq('user_id',me.id).lt('created_at',cut).limit(50);
   if(!data?.length) return;
-  const paths=data.map(x=>x.media_path).filter(Boolean);
+  const paths=data.flatMap(x=>[x.media_path,x.media_path&&x.kind==='video'?stPosterOf(x.media_path):null,x.music_path]).filter(Boolean);
   if(paths.length) await client.storage.from('stories').remove(paths);
   await client.from('stories').delete().in('id',data.map(x=>x.id));
 }
@@ -2643,7 +2644,9 @@ $('msgs').addEventListener('click',async e=>{ const b=e.target.closest('[data-fi
   const {data,error}=await client.storage.from('media').createSignedUrl(m.media_path,300,{download:m.content||true}); if(error) return toast(error.message);
   const a=document.createElement('a'); a.href=data.signedUrl; a.download=m.content||''; document.body.appendChild(a); a.click(); a.remove(); },true);
 
-/* --- 0.64.21: песни в чате --- */
+/* --- 0.64.22: песни в чате --- */
+function asAudio(f){ const t={mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/ogg',wav:'audio/wav',flac:'audio/flac'}[(f.name||'').split('.').pop().toLowerCase()];
+  return t&&!(f.type||'').startsWith('audio/')?new File([f],f.name,{type:t}):f; }
 const isSong=n=>/\.(mp3|m4a|aac|ogg|oga|opus|wav|flac)$/i.test(n||'');
 var song=null; /* {id, conv, audio} */
 function songHtml(m){ const on=song&&song.id===String(m.id), playing=on&&!song.audio.paused;
@@ -2676,7 +2679,7 @@ async function sendPrepared({blob,type,ext,kind,caption,tm,size}){
     appendMessage(data); loadChats().catch(()=>{}); toast('Отправлено');
   }catch(e){ toast('Вложение не отправлено: '+(e.message||e)); }
 }
-async function sendDoc(f){ if(f.size>50*1024*1024) return toast('Файл больше 50 МБ'); const ext=((f.name||'').split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8)||'bin';
+async function sendDoc(f){ f=asAudio(f); if(f.size>50*1024*1024) return toast('Файл больше 50 МБ'); const ext=((f.name||'').split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8)||'bin';
   await sendPrepared({blob:f,type:f.type||'application/octet-stream',ext,kind:'file',caption:f.name||'Файл',size:f.size}); }
 
 /* --- шторка вложений --- */
@@ -3106,7 +3109,7 @@ const stNameOf=u=>u===me.id?(me.display_name||me.username):(stProf[u]?.display_n
 const stAvOf=u=>u===me.id?(me.avatar_url||''):(stProf[u]?.avatar_url||'');
 async function loadStoriesMap(){
   if(!me||!client||Date.now()-lastStories<20000) return; lastStories=Date.now();
-  const {data,error}=await client.from('stories').select('id,user_id,kind,text,media_path,bg,created_at').gt('created_at',new Date(Date.now()-864e5).toISOString()).order('created_at',{ascending:true});
+  const {data,error}=await client.from('stories').select('*').gt('created_at',new Date(Date.now()-864e5).toISOString()).order('created_at',{ascending:true});
   if(error){ storiesBy={}; renderStRow(); return; }
   const m={}; (data||[]).forEach(x=>{ if(ctOk&&x.user_id!==me.id&&!ctMap.has(x.user_id)) return; (m[x.user_id]=m[x.user_id]||[]).push(x); });
   const same=JSON.stringify(Object.keys(m).map(k=>[k,m[k].map(x=>x.id)]))===JSON.stringify(Object.keys(storiesBy).map(k=>[k,storiesBy[k].map(x=>x.id)]));
@@ -3142,7 +3145,7 @@ function openStory(list,i,opts){
 function svBind(ov){
   ov.onclick=e=>{ const a=e.target.closest('[data-sv]'); if(!a) return; const k=a.dataset.sv;
     if(k==='close') closeStory(); else if(k==='del') deleteStory(); else if(k==='views') svViews(); else if(k==='heart'){ stSend('','❤️').then(ok=>{ if(ok){ const h=document.createElement('div'); h.className='svpop'; h.textContent='❤️'; ov.appendChild(h); setTimeout(()=>h.remove(),900); } }); } else if(k==='send') svReply();
-    else if(k==='snd'){ stMuted=!stMuted; if(stView?.vid) stView.vid.muted=stMuted; a.classList.toggle('off',stMuted); } else if(k==='x'){ document.getElementById('svs')?.remove(); svPause(false); } };
+    else if(k==='snd'){ stMuted=!stMuted; if(stView?.vid) stView.vid.muted=stMuted||!!stView.x?.music_path; a.classList.toggle('off',stMuted); if(stView?.aud){ stView.aud.muted=stMuted; if(!stMuted) stPlayAud(stView); } } else if(k==='x'){ document.getElementById('svs')?.remove(); svPause(false); } };
   ov.onpointerdown=e=>{ if(e.target.closest('button,input,.svsh,.svrb')) return; ov._p={x:e.clientX,y:e.clientY,hold:false}; clearTimeout(ov._h); ov._h=setTimeout(()=>{ if(ov._p){ ov._p.hold=true; svPause(true); } },220); };
   const end=(e,cancel)=>{ const p=ov._p; ov._p=null; clearTimeout(ov._h); if(!p) return; if(p.hold) svPause(false); if(cancel) return;
     const dx=e.clientX-p.x, dy=e.clientY-p.y, ax=Math.abs(dx), ay=Math.abs(dy);
@@ -3150,25 +3153,29 @@ function svBind(ov){
     const r=ov.getBoundingClientRect(); (e.clientX-r.left)<r.width*.3?svPrev():svNext(); };
   ov.onpointerup=e=>end(e,false); ov.onpointercancel=e=>end(e,true);
 }
-function svPause(p){ const s=stView; if(!s) return; s.paused=p; if(s.vid){ if(p) s.vid.pause(); else s.vid.play().catch(()=>{}); } document.getElementById('sv')?.classList.toggle('hold',p); }
+function stStopAud(s){ if(s&&s.aud){ s.aud.pause(); s.aud.removeAttribute('src'); s.aud=null; } }
+function stPlayAud(s){ const a=s.aud; if(!a||!a.src||!s.ready||s.paused) return; a.muted=stMuted; a.play().catch(e=>{ if(s.aud===a&&e.name==='NotAllowedError'){ stMuted=true; document.querySelector('#sv [data-sv=snd]')?.classList.add('off'); } }); }
+function svPause(p){ const s=stView; if(!s) return; s.paused=p; if(s.aud){ if(p) s.aud.pause(); else stPlayAud(s); } if(s.vid){ if(p) s.vid.pause(); else s.vid.play().catch(()=>{}); } document.getElementById('sv')?.classList.toggle('hold',p); }
 document.addEventListener('visibilitychange',()=>{ if(stView&&!document.getElementById('svs')) svPause(document.hidden); });
 function svShow(){
   const ov=document.getElementById('sv'), s=stView; if(!ov||!s) return; cancelAnimationFrame(s.raf);
-  const E=s.q[s.u], list=E.list, x=list[s.i]; Object.assign(s,{list,own:E.own,name:E.name,t:0,last:0,dur:STDUR,paused:false,ready:false,vid:null,x}); ov.classList.remove('hold'); markSeen(x.id);
+  const E=s.q[s.u], list=E.list, x=list[s.i]; stStopAud(s); stopSong(); Object.assign(s,{list,own:E.own,name:E.name,t:0,last:0,dur:STDUR,paused:false,ready:false,vid:null,x}); ov.classList.remove('hold'); markSeen(x.id);
   if(!E.own&&!stSeenViews.has(x.id)){ stSeenViews.add(x.id); client.from('story_views').insert({story_id:String(x.id),viewer_id:me.id}).then(()=>{},()=>{}); }
   const bars=list.map((_,k)=>`<i class="${k<s.i?'d':k===s.i?'c':''}"><u></u></i>`).join('');
+  if(x.music_path){ s.aud=new Audio(); s.aud.loop=true; if(x.kind!=='video') s.dur=15000; }
   const isV=x.kind==='video', body=x.kind==='text'?`<div class="svt" style="background:${stBg(x.bg)}"><p>${esc(x.text||'')}</p></div>`:`<div class="svm" id="sv-m"></div>${x.text?`<div class="svc">${esc(x.text)}</div>`:''}<div class="svl" id="sv-l"><i></i></div>`;
-  ov.innerHTML=`<div class="svp">${bars}</div><div class="svh">${avatar(E.name,false,E.av)}<div class="svn"><b>${esc(E.name)}</b><span>${stAge(x)<DAY?stAgo(x):stWhen(x)}</span></div>${isV?`<button type="button" data-sv="snd" class="${stMuted?'off':''}" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/></svg></button>`:''}${E.own?`<button type="button" data-sv="del" aria-label="Удалить">${icn('trash')}</button>`:''}<button type="button" data-sv="close" aria-label="Закрыть">${icn('close')}</button></div>${body}${E.own?`<div class="svb"><button type="button" data-sv="views" id="sv-v">${icn('eye')}<b>0</b></button></div>`:`<div class="svb svrb"><input id="sv-rp" maxlength="500" placeholder="Ответить…" autocomplete="off"><button type="button" data-sv="send" id="sv-snd" hidden>➤</button><button type="button" data-sv="heart" aria-label="Нравится">❤️</button></div>`}`;
+  ov.innerHTML=`<div class="svp">${bars}</div><div class="svh">${avatar(E.name,false,E.av)}<div class="svn"><b>${esc(E.name)}</b><span>${stAge(x)<DAY?stAgo(x):stWhen(x)}${x.music_path?' · ♪ '+esc(x.music_title||'Музыка'):''}</span></div>${isV||x.music_path?`<button type="button" data-sv="snd" class="${stMuted?'off':''}" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/></svg></button>`:''}${E.own?`<button type="button" data-sv="del" aria-label="Удалить">${icn('trash')}</button>`:''}<button type="button" data-sv="close" aria-label="Закрыть">${icn('close')}</button></div>${body}${E.own?`<div class="svb"><button type="button" data-sv="views" id="sv-v">${icn('eye')}<b>0</b></button></div>`:`<div class="svb svrb"><input id="sv-rp" maxlength="500" placeholder="Ответить…" autocomplete="off"><button type="button" data-sv="send" id="sv-snd" hidden>➤</button><button type="button" data-sv="heart" aria-label="Нравится">❤️</button></div>`}`;
   { const ri=document.getElementById('sv-rp'); if(ri){ ri.onfocus=()=>svPause(true); ri.onblur=()=>setTimeout(()=>{ if(document.activeElement!==ri&&!document.getElementById('svs')) svPause(false); },150); ri.oninput=()=>{ const b=document.getElementById('sv-snd'); if(b) b.hidden=!ri.value.trim(); }; ri.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); svReply(); } }; } }
   if(E.own) client.from('story_views').select('viewer_id',{count:'exact',head:true}).eq('story_id',String(x.id)).then(r=>{ const b=document.querySelector('#sv-v b'); if(b&&s.x===x&&typeof r.count==='number') b.textContent=r.count; },()=>{});
-  const go=()=>{ if(stView!==s||s.x!==x) return; s.ready=true; document.getElementById('sv-l')?.remove(); };
+  const go=()=>{ if(stView!==s||s.x!==x) return; s.ready=true; document.getElementById('sv-l')?.remove(); stPlayAud(s); };
+  if(s.aud){ const a=s.aud; storyUrl(x.music_path).then(u=>{ if(s.aud===a){ a.src=u; stPlayAud(s); } }).catch(()=>{}); }
   if(x.kind==='text') go();
   else{
     const m=document.getElementById('sv-m'), cached=urlStories.get(x.media_path), pu=isV?stPosterUrl(x):'';
     if(pu){ const im=new Image(); im.className='svpo'; im.src=pu; m.appendChild(im); }
     (cached&&cached.exp>Date.now()?Promise.resolve(cached.url):storyUrl(x.media_path)).then(u=>{
       if(stView!==s||s.x!==x) return;
-      if(isV){ const v=document.createElement('video'); v.className='svv'; v.playsInline=true; v.setAttribute('playsinline',''); v.preload='auto'; v.muted=stMuted; v.src=u; s.vid=v; m.appendChild(v);
+      if(isV){ const v=document.createElement('video'); v.className='svv'; v.playsInline=true; v.setAttribute('playsinline',''); v.preload='auto'; v.muted=stMuted||!!x.music_path; v.src=u; s.vid=v; m.appendChild(v);
         v.addEventListener('playing',()=>{ v.classList.add('on'); go(); }); v.addEventListener('waiting',()=>{ if(s.x===x) document.getElementById('sv-l')||m.insertAdjacentHTML('afterend','<div class="svl" id="sv-l"><i></i></div>'); });
         v.addEventListener('ended',()=>{ if(stView===s&&s.x===x) svNext(); }); v.addEventListener('error',()=>{ m.textContent='Файл недоступен'; go(); });
         v.play().catch(()=>{ v.muted=true; stMuted=true; document.querySelector('#sv [data-sv=snd]')?.classList.add('off'); v.play().catch(()=>{}); });
@@ -3205,6 +3212,7 @@ async function deleteStory(){
   try{
     const {error}=await client.from('stories').delete().eq('id',x.id); if(error) throw error;
     if(x.media_path) client.storage.from('stories').remove(x.kind==='video'?[x.media_path,stPosterOf(x.media_path)]:[x.media_path]).catch(()=>{});
+    if(x.music_path) client.storage.from('stories').remove([x.music_path]).catch(()=>{});
     closeStory(); lastStories=0; await loadMyStories(); loadStoriesMap().catch(()=>{}); toast('История удалена');
   }catch(e){ svPause(false); toast('Не удалилось: '+(e.message||e)); }
 }
@@ -3225,22 +3233,27 @@ function stRenderStage(){
   cap.hidden=!d.file; $('stn-go').disabled=!(d.file||d.text);
 }
 function openStoryNew(){
-  stFile=null; if(stDraft?.url) URL.revokeObjectURL(stDraft.url); stDraft={file:null,url:'',video:false,bg:0,text:false,txt:''}; document.getElementById('stn')?.remove();
+  stFile=null; stDraftMusicOff(); if(stDraft?.url) URL.revokeObjectURL(stDraft.url); stDraft={file:null,url:'',video:false,bg:0,text:false,txt:''}; document.getElementById('stn')?.remove();
+  stopSong();
   const d=document.createElement('div'); d.id='stn'; d.className='sted';
-  d.innerHTML=`<div class="sted-top"><button type="button" data-e="x" aria-label="Закрыть">${icn('close')}</button><b>Новая история</b><button type="button" class="sted-priv" data-e="priv" id="sted-priv"></button></div><div class="sted-stage" id="sted-stage"></div><div class="sted-bot"><input id="stn-cap" maxlength="200" placeholder="Добавить подпись…" hidden><div class="sted-row"><button type="button" data-e="file">${icn('photo')}<span>Галерея</span></button><button type="button" data-e="text"><b>Aa</b><span>Текст</span></button><button type="button" class="sted-go" id="stn-go" data-e="go" disabled>Опубликовать</button></div></div><input type="file" id="stn-in" accept="image/*,video/*" hidden>`;
-  document.body.appendChild(d); stRenderStage(); const pv=()=>{ $('sted-priv').textContent='Видят: '+(STPRIV[me.story_privacy||'all']||'Все'); }; pv();
+  d.innerHTML=`<div class="sted-top"><button type="button" data-e="x" aria-label="Закрыть">${icn('close')}</button><b>Новая история</b><button type="button" class="sted-priv" data-e="priv" id="sted-priv"></button></div><div class="sted-stage" id="sted-stage"></div><div class="sted-bot"><input id="stn-cap" maxlength="200" placeholder="Добавить подпись…" hidden><div class="sted-mus" id="stn-mus"></div><input type="file" id="stn-mus-in" accept="audio/*" hidden><div class="sted-row"><button type="button" data-e="file">${icn('photo')}<span>Галерея</span></button><button type="button" data-e="text"><b>Aa</b><span>Текст</span></button><button type="button" class="sted-go" id="stn-go" data-e="go" disabled>Опубликовать</button></div></div><input type="file" id="stn-in" accept="image/*,video/*" hidden>`;
+  document.body.appendChild(d); stRenderStage(); stMusPaint();
+  $('stn-mus-in').onchange=e=>{ let f=e.target.files[0]; e.target.value=''; if(!f||!stDraft) return; f=asAudio(f); if(!f.type.startsWith('audio/')) return toast('Это не аудиофайл'); if(f.size>15*1024*1024) return toast('Песня больше 15 МБ'); stDraftMusicOff(); stDraft.music=f; const a=new Audio(URL.createObjectURL(f)); a.loop=true; stDraft.aud=a; a.play().catch(()=>{}); stMusPaint(); };
+  const pv=()=>{ $('sted-priv').textContent='Видят: '+(STPRIV[me.story_privacy||'all']||'Все'); }; pv();
   d.onclick=async e=>{ const a=e.target.closest('[data-e]'); if(!a) return; const k=a.dataset.e;
-    if(k==='x') closeStn(); else if(k==='file') $('stn-in').click(); else if(k==='text'){ stDraft.text=true; stDraft.file=null; stRenderStage(); $('stn-text')?.focus(); }
+    if(k==='x') closeStn(); else if(k==='mus') $('stn-mus-in').click(); else if(k==='musx'){ stDraftMusicOff(); stMusPaint(); } else if(k==='file') $('stn-in').click(); else if(k==='text'){ stDraft.text=true; stDraft.file=null; stRenderStage(); $('stn-text')?.focus(); }
     else if(k==='bg'){ stDraft.bg=+a.dataset.i; stRenderStage(); } else if(k==='go') publishStory(a);
     else if(k==='priv'){ const ord=['all','chats','nobody'], nv=ord[(ord.indexOf(me.story_privacy||'all')+1)%3]; const {error}=await client.from('profiles').update({story_privacy:nv}).eq('id',me.id); if(error) return toast('Не сохранено: '+error.message+' (выполни SQL v34)'); me.story_privacy=nv; pv(); } };
   $('stn-in').onchange=e=>{ let f=e.target.files[0]; e.target.value=''; if(!f) return;
-    /* 0.64.21: некоторые телефоны отдают видео без типа — определяем по расширению */
+    /* 0.64.22: некоторые телефоны отдают видео без типа — определяем по расширению */
     if(!f.type){ const t={mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm','3gp':'video/3gpp',mkv:'video/x-matroska',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'}[(f.name||'').split('.').pop().toLowerCase()]; if(t) f=new File([f],f.name,{type:t}); }
     if(!f.type.startsWith('image/')&&!f.type.startsWith('video/')) return toast('Только фото или видео'); if(f.type.startsWith('video/')&&f.size>50*1024*1024) return toast('Видео больше 50 МБ. Выберите покороче.');
     if(stDraft.url) URL.revokeObjectURL(stDraft.url); stDraft.file=f; stDraft.url=URL.createObjectURL(f); stDraft.video=f.type.startsWith('video/'); stDraft.text=false; stFile=f; stRenderStage(); };
   $('stn-in').click();
 }
-function closeStn(){ if(stDraft?.url) URL.revokeObjectURL(stDraft.url); stDraft=null; stFile=null; document.getElementById('stn')?.remove(); }
+function stDraftMusicOff(){ const d=stDraft; if(!d) return; if(d.aud){ d.aud.pause(); URL.revokeObjectURL(d.aud.src); d.aud=null; } d.music=null; }
+function stMusPaint(){ const el=$('stn-mus'); if(!el) return; const m=stDraft?.music; el.innerHTML=`<button type="button" data-e="mus">♪ <span>${m?esc(m.name):'Добавить музыку'}</span></button>${m?`<button type="button" data-e="musx" aria-label="Убрать музыку">${icn('close')}</button>`:''}`; }
+function closeStn(){ stDraftMusicOff(); if(stDraft?.url) URL.revokeObjectURL(stDraft.url); stDraft=null; stFile=null; document.getElementById('stn')?.remove(); }
 async function stMakePoster(file){
   return new Promise(res=>{ const u=URL.createObjectURL(file), v=document.createElement('video'); let done=false; const fin=b=>{ if(done) return; done=true; URL.revokeObjectURL(u); res(b); };
     v.muted=true; v.playsInline=true; v.preload='auto';
@@ -3251,7 +3264,7 @@ async function stMakePoster(file){
 async function publishStory(btn){
   const d=stDraft; if(!d) return; const f=d.file, text=d.text?($('stn-text')?.value||'').trim():($('stn-cap')?.value||'').trim();
   if(!f&&!text) return toast('Напишите текст или выберите фото/видео');
-  btn.disabled=true; btn.textContent='Публикую…'; let path=null;
+  btn.disabled=true; btn.textContent='Публикую…'; let path=null, mpath=null; d.aud?.pause();
   try{
     const row={user_id:me.id,kind:'text',text:text||null,bg:stBgs[d.bg]||stBgs[0]};
     if(f){
@@ -3262,10 +3275,13 @@ async function publishStory(btn){
       if(!isImg){ const pb=await stMakePoster(f); if(pb) await client.storage.from('stories').upload(stPosterOf(path),pb,{contentType:'image/jpeg'}); }
       row.kind=isImg?'image':'video'; row.media_path=path; row.bg=null;
     }
+    if(d.music){ const ext=(d.music.name.split('.').pop()||'mp3').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||'mp3'; mpath=`${me.id}/${Date.now()}_m.${ext}`;
+      const um=await client.storage.from('stories').upload(mpath,d.music,{contentType:d.music.type}); if(um.error) throw um.error;
+      row.music_path=mpath; row.music_title=d.music.name.replace(/\.[^.]+$/,'').slice(0,80); }
     const {error}=await client.from('stories').insert(row); if(error) throw error;
     closeStn(); stTab='pub'; document.querySelectorAll('#ptabs button').forEach(x=>x.classList.toggle('on',x.dataset.p==='pub'));
     lastStories=0; await loadMyStories(); loadStoriesMap().catch(()=>{}); toast('История опубликована');
-  }catch(e){ if(path) client.storage.from('stories').remove([path,stPosterOf(path)]).catch(()=>{}); toast('Не опубликовано: '+(e.message||e)); btn.disabled=false; btn.textContent='Опубликовать'; }
+  }catch(e){ const junk=[path,path&&stPosterOf(path),mpath].filter(Boolean); if(junk.length) client.storage.from('stories').remove(junk).catch(()=>{}); toast('Не опубликовано: '+(e.message||e)); btn.disabled=false; btn.textContent='Опубликовать'; }
 }
 /* настройка: кто видит мои истории */
 PVL.story_privacy=STPRIV;
