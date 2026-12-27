@@ -1980,7 +1980,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.64.18';
+const APP_VERSION='0.64.19';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -3041,19 +3041,29 @@ function ymClick(b){ const card=b.closest('.ymc'); if(!card) return; const url=c
 
 /* ======== 0.64.17: Instagram — рилс смотрится прямо в переписке ======== */
 const IG_RE=/https?:\/\/(?:www\.)?instagram\.com\/(?:[A-Za-z0-9_.]+\/)?(reels?|p|tv)\/([A-Za-z0-9_-]+)[^\s<>"']*/i;
-function igFind(t){ const m=String(t||'').match(IG_RE); if(!m) return null;
-  const type=m[1].toLowerCase()==='reels'?'reel':m[1].toLowerCase();
-  return {url:`https://www.instagram.com/${type}/${m[2]}/`,kind:type==='p'?'Публикация':'Рилс',text:String(t).replace(m[0],'').trim()}; }
-const igPlayBtn=()=>`<button type="button" data-ig="play">▶ Смотреть здесь</button><button type="button" data-ig="open">Открыть в Instagram</button>`;
+const TT_RE=/https?:\/\/(?:(?:www|m|vm|vt)\.)?tiktok\.com\/[^\s<>"']+/i;
+function igFind(t){ const s=String(t||''); let m=s.match(IG_RE);
+  if(m){ const type=m[1].toLowerCase()==='reels'?'reel':m[1].toLowerCase(), url=`https://www.instagram.com/${type}/${m[2]}/`;
+    return {url,name:'Instagram',kind:type==='p'?'Публикация':'Рилс',text:s.replace(m[0],'').trim()}; }
+  m=s.match(TT_RE); if(!m) return null;
+  const u=m[0].replace(/[.,!?)]+$/,''), id=(u.match(/\/(?:video|photo)\/(\d+)/)||[])[1];
+  if(!id && !/\/\/(?:vm|vt)\.|\/t\//i.test(u)) return null;
+  return {url:u,id,tt:true,name:'TikTok',kind:'Видео',text:s.replace(u,'').trim()}; }
+async function ttId(g){ if(g.id) return g.id;
+  try{ const r=await fetch('https://www.tiktok.com/oembed?url='+encodeURIComponent(g.url)); const id=String((await r.json()).embed_product_id||''); return /^\d+$/.test(id)?id:null; }catch(e){ return null; } }
+const igPlayBtn=n=>`<button type="button" data-ig="play">▶ Смотреть здесь</button><button type="button" data-ig="open">Открыть в ${n}</button>`;
 function igHtml(m){ const g=igFind(m.content);
-  return (g.text?`<div class="ymt">${lnk(g.text)}</div>`:'')+`<div class="ymc igc" data-url="${esc(g.url)}"><div class="ymc-h"><span class="ymc-i">▶</span><div><b>Instagram</b><small>${g.kind}</small></div></div><div class="ymc-pl">${igPlayBtn()}</div></div>`; }
+  return (g.text?`<div class="ymt">${lnk(g.text)}</div>`:'')+`<div class="ymc igc" data-url="${esc(g.url)}"><div class="ymc-h"><span class="ymc-i">▶</span><div><b>${g.name}</b><small>${g.kind}</small></div></div><div class="ymc-pl">${igPlayBtn(g.name)}</div></div>`; }
 function igClose(){ const v=$('ig-view'); if(!v) return false; v.remove(); return true; }
-function igClick(b){ const card=b.closest('.igc'); if(!card) return; const g=igFind(card.dataset.url); if(!g) return;
+async function igClick(b){ const card=b.closest('.igc'); if(!card) return; const g=igFind(card.dataset.url); if(!g) return;
   const out=()=>window.open(g.url,IS_NATIVE?'_system':'_blank','noopener');
   if(b.dataset.ig==='open') return void out();
   igClose(); document.activeElement?.blur();
+  let src=g.url+'embed/';
+  if(g.tt){ const id=await ttId(g); if(!id){ toast('Не удалось открыть здесь. Нажмите «Открыть в TikTok»'); return; }
+    src=`https://www.tiktok.com/player/v1/${id}?autoplay=1&rel=0&description=1`; igClose(); }
   const v=document.createElement('div'); v.id='ig-view'; v.className='igv';
-  v.innerHTML=`<div class="igv-top"><button type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span>Instagram</span></div><iframe src="${esc(g.url)}embed/" title="Instagram" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe><button type="button" class="igv-out">Открыть в Instagram</button>`;
+  v.innerHTML=`<div class="igv-top"><button type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span>${g.name}</span></div><iframe src="${esc(src)}" title="${g.name}"${g.tt?' style="background:#000"':''} sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe><button type="button" class="igv-out">Открыть в ${g.name}</button>`;
   v.querySelector('.igv-top button').onclick=()=>history.back();
   v.querySelector('.igv-out').onclick=out;
   history.pushState({ig:1},''); document.body.appendChild(v); }

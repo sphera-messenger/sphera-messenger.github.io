@@ -391,6 +391,8 @@ const DATA=`
 Публикация|Жарияланым|Post
 ▶ Смотреть здесь|▶ Осында көру|▶ Watch here
 Открыть в Instagram|Instagram-да ашу|Open in Instagram
+Открыть в TikTok|TikTok-та ашу|Open in TikTok
+Не удалось открыть здесь. Нажмите «Открыть в TikTok»|Мұнда ашылмады. «TikTok-та ашу» түймесін басыңыз|Could not play here. Tap “Open in TikTok”
 Нужно обновить приложение|Қосымшаны жаңарту керек|Update the app
 Вышла новая версия|Жаңа нұсқа шықты|A new version is out
 Эта версия больше не работает. Скачайте новую и установите поверх старой.|Бұл нұсқа енді жұмыс істемейді. Жаңасын жүктеп, ескісінің үстінен орнатыңыз.|This version no longer works. Download the new one and install it over the old one.
